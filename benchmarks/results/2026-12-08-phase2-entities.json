@@ -1,0 +1,602 @@
+{
+  "timestamp": "2026-12-08T15:03:41.944Z",
+  "engineVersion": "0.3.0",
+  "increment": "phase2-runtime-unification-unreleased",
+  "environment": {
+    "node": "v26.14.0",
+    "platform": "win32",
+    "arch": "x64"
+  },
+  "hardware": {
+    "cpu": "Intel(R) Core(TM) 5 210H",
+    "logicalCpus": 12,
+    "memoryBytes": 16870146048
+  },
+  "warmupSamples": 3,
+  "measurements": [
+    {
+      "name": "passive-100:create-and-remove",
+      "operationsPerSample": 200,
+      "samples": 20,
+      "meanMs": 0.0749850000000265,
+      "medianMs": 0.058250000000043656,
+      "p95Ms": 0.14630000000011023,
+      "p99Ms": 0.1714999999999236
+    },
+    {
+      "name": "passive-100:radius-index",
+      "operationsPerSample": 1000,
+      "samples": 20,
+      "meanMs": 1.8191949999999906,
+      "medianMs": 1.7756499999999278,
+      "p95Ms": 2.0126999999999953,
+      "p99Ms": 2.1299999999998818
+    },
+    {
+      "name": "passive-100:radius-full-scan",
+      "operationsPerSample": 1000,
+      "samples": 20,
+      "meanMs": 0.6006300000000351,
+      "medianMs": 0.5923999999999978,
+      "p95Ms": 0.6440000000000055,
+      "p99Ms": 0.7629000000001724
+    },
+    {
+      "name": "passive-100:nearest",
+      "operationsPerSample": 1000,
+      "samples": 20,
+      "meanMs": 1.7978899999999953,
+      "medianMs": 1.7348499999999376,
+      "p95Ms": 2.0273999999999432,
+      "p99Ms": 2.162399999999934
+    },
+    {
+      "name": "passive-100:component-query",
+      "operationsPerSample": 1,
+      "samples": 20,
+      "meanMs": 0.025375000000008186,
+      "medianMs": 0.0221000000000231,
+      "p95Ms": 0.0421000000001186,
+      "p99Ms": 0.04240000000004329
+    },
+    {
+      "name": "passive-100:transform-updates",
+      "operationsPerSample": 100,
+      "samples": 20,
+      "meanMs": 0.03931000000002314,
+      "medianMs": 0.03994999999997617,
+      "p95Ms": 0.05169999999998254,
+      "p99Ms": 0.05919999999991887
+    },
+    {
+      "name": "passive-250:create-and-remove",
+      "operationsPerSample": 500,
+      "samples": 20,
+      "meanMs": 0.1289199999999937,
+      "medianMs": 0.11809999999991305,
+      "p95Ms": 0.14220000000000255,
+      "p99Ms": 0.3025000000000091
+    },
+    {
+      "name": "passive-250:radius-index",
+      "operationsPerSample": 1000,
+      "samples": 20,
+      "meanMs": 2.3403649999999856,
+      "medianMs": 2.231849999999895,
+      "p95Ms": 2.860500000000002,
+      "p99Ms": 2.8822999999999865
+    },
+    {
+      "name": "passive-250:radius-full-scan",
+      "operationsPerSample": 1000,
+      "samples": 20,
+      "meanMs": 1.4512200000000122,
+      "medianMs": 1.3997000000000526,
+      "p95Ms": 1.7445000000000164,
+      "p99Ms": 1.756399999999985
+    },
+    {
+      "name": "passive-250:nearest",
+      "operationsPerSample": 1000,
+      "samples": 20,
+      "meanMs": 2.0376400000000103,
+      "medianMs": 1.9851000000001022,
+      "p95Ms": 2.2443000000000666,
+      "p99Ms": 2.3740999999999985
+    },
+    {
+      "name": "passive-250:component-query",
+      "operationsPerSample": 1,
+      "samples": 20,
+      "meanMs": 0.018109999999990124,
+      "medianMs": 0.015300000000024738,
+      "p95Ms": 0.025799999999890133,
+      "p99Ms": 0.029899999999997817
+    },
+    {
+      "name": "passive-250:transform-updates",
+      "operationsPerSample": 250,
+      "samples": 20,
+      "meanMs": 0.059334999999975935,
+      "medianMs": 0.047899999999913234,
+      "p95Ms": 0.08420000000000982,
+      "p99Ms": 0.21499999999991815
+    },
+    {
+      "name": "passive-500:create-and-remove",
+      "operationsPerSample": 1000,
+      "samples": 20,
+      "meanMs": 0.21908499999999548,
+      "medianMs": 0.20870000000002165,
+      "p95Ms": 0.27119999999990796,
+      "p99Ms": 0.34120000000007167
+    },
+    {
+      "name": "passive-500:radius-index",
+      "operationsPerSample": 1000,
+      "samples": 20,
+      "meanMs": 2.419030000000032,
+      "medianMs": 2.382400000000075,
+      "p95Ms": 2.63130000000001,
+      "p99Ms": 2.9221999999999753
+    },
+    {
+      "name": "passive-500:radius-full-scan",
+      "operationsPerSample": 1000,
+      "samples": 20,
+      "meanMs": 2.479084999999986,
+      "medianMs": 2.755350000000135,
+      "p95Ms": 3.085199999999986,
+      "p99Ms": 3.114599999999882
+    },
+    {
+      "name": "passive-500:nearest",
+      "operationsPerSample": 1000,
+      "samples": 20,
+      "meanMs": 2.1607700000000363,
+      "medianMs": 2.1402499999999236,
+      "p95Ms": 2.3512000000000626,
+      "p99Ms": 2.4968999999998687
+    },
+    {
+      "name": "passive-500:component-query",
+      "operationsPerSample": 1,
+      "samples": 20,
+      "meanMs": 0.0348550000000273,
+      "medianMs": 0.033550000000104774,
+      "p95Ms": 0.04300000000012005,
+      "p99Ms": 0.04359999999996944
+    },
+    {
+      "name": "passive-500:transform-updates",
+      "operationsPerSample": 500,
+      "samples": 20,
+      "meanMs": 0.06210000000000946,
+      "medianMs": 0.050700000000006185,
+      "p95Ms": 0.06899999999995998,
+      "p99Ms": 0.24060000000008586
+    },
+    {
+      "name": "passive-1000:create-and-remove",
+      "operationsPerSample": 2000,
+      "samples": 20,
+      "meanMs": 0.52978999999998,
+      "medianMs": 0.4234000000000151,
+      "p95Ms": 0.9304999999999382,
+      "p99Ms": 0.9909999999999854
+    },
+    {
+      "name": "passive-1000:radius-index",
+      "operationsPerSample": 1000,
+      "samples": 20,
+      "meanMs": 3.0491049999999973,
+      "medianMs": 2.95150000000001,
+      "p95Ms": 3.5893999999998414,
+      "p99Ms": 3.626600000000053
+    },
+    {
+      "name": "passive-1000:radius-full-scan",
+      "operationsPerSample": 1000,
+      "samples": 20,
+      "meanMs": 2.5766950000000177,
+      "medianMs": 2.5589499999999816,
+      "p95Ms": 2.735400000000027,
+      "p99Ms": 3.679399999999987
+    },
+    {
+      "name": "passive-1000:nearest",
+      "operationsPerSample": 1000,
+      "samples": 20,
+      "meanMs": 2.5416600000000242,
+      "medianMs": 2.5078999999999496,
+      "p95Ms": 2.8419000000001233,
+      "p99Ms": 2.9067999999999756
+    },
+    {
+      "name": "passive-1000:component-query",
+      "operationsPerSample": 1,
+      "samples": 20,
+      "meanMs": 0.07230000000002974,
+      "medianMs": 0.06985000000008768,
+      "p95Ms": 0.08120000000008076,
+      "p99Ms": 0.08950000000004366
+    },
+    {
+      "name": "passive-1000:transform-updates",
+      "operationsPerSample": 1000,
+      "samples": 20,
+      "meanMs": 0.11990999999997029,
+      "medianMs": 0.10864999999989777,
+      "p95Ms": 0.15769999999997708,
+      "p99Ms": 0.259900000000016
+    },
+    {
+      "name": "autonomous-20:twenty-ticks",
+      "operationsPerSample": 20,
+      "samples": 10,
+      "meanMs": 232.38044999999997,
+      "medianMs": 125.72369999999978,
+      "p95Ms": 514.8998000000001,
+      "p99Ms": 514.8998000000001
+    },
+    {
+      "name": "autonomous-20:serialize-json",
+      "operationsPerSample": 1,
+      "samples": 10,
+      "meanMs": 0.14237000000002809,
+      "medianMs": 0.0799999999994725,
+      "p95Ms": 0.4680000000007567,
+      "p99Ms": 0.4680000000007567
+    },
+    {
+      "name": "autonomous-20:restore",
+      "operationsPerSample": 1,
+      "samples": 10,
+      "meanMs": 4.2511700000000925,
+      "medianMs": 3.811700000000201,
+      "p95Ms": 8.030300000000352,
+      "p99Ms": 8.030300000000352
+    },
+    {
+      "name": "autonomous-60:twenty-ticks",
+      "operationsPerSample": 20,
+      "samples": 10,
+      "meanMs": 1207.6055799999997,
+      "medianMs": 1200.0140499999998,
+      "p95Ms": 1590.9737999999998,
+      "p99Ms": 1590.9737999999998
+    },
+    {
+      "name": "autonomous-60:serialize-json",
+      "operationsPerSample": 1,
+      "samples": 10,
+      "meanMs": 0.48528999999980443,
+      "medianMs": 0.45560000000114087,
+      "p95Ms": 1.3637999999991735,
+      "p99Ms": 1.3637999999991735
+    },
+    {
+      "name": "autonomous-60:restore",
+      "operationsPerSample": 1,
+      "samples": 10,
+      "meanMs": 2.237419999999838,
+      "medianMs": 2.36449999999968,
+      "p95Ms": 3.0244999999995343,
+      "p99Ms": 3.0244999999995343
+    },
+    {
+      "name": "autonomous-100:twenty-ticks",
+      "operationsPerSample": 20,
+      "samples": 10,
+      "meanMs": 4703.7896,
+      "medianMs": 4730.449700000005,
+      "p95Ms": 5745.918300000005,
+      "p99Ms": 5745.918300000005
+    },
+    {
+      "name": "autonomous-100:serialize-json",
+      "operationsPerSample": 1,
+      "samples": 10,
+      "meanMs": 0.7415799999973387,
+      "medianMs": 0.6546999999991385,
+      "p95Ms": 1.3160999999963678,
+      "p99Ms": 1.3160999999963678
+    },
+    {
+      "name": "autonomous-100:restore",
+      "operationsPerSample": 1,
+      "samples": 10,
+      "meanMs": 3.1251499999998487,
+      "medianMs": 2.65219999999681,
+      "p95Ms": 5.47729999999865,
+      "p99Ms": 5.47729999999865
+    }
+  ],
+  "scenarios": [
+    {
+      "requestedAgents": 20,
+      "initialAgents": 20,
+      "finalAgents": 20,
+      "finalLivingAgents": 20,
+      "savedCharacters": 24398,
+      "ticks": 260,
+      "config": {
+        "worldName": "Aethelgard Prime",
+        "seed": "phase2-agents-20",
+        "preset": "medium",
+        "worldWidth": 128,
+        "worldLength": 128,
+        "worldHeight": 64,
+        "voxelSize": 1,
+        "chunkSize": 32,
+        "boundaryType": "ocean",
+        "generationType": "flat",
+        "generatorVersion": "1.0.0",
+        "baseElevation": 16,
+        "seaLevel": 8,
+        "continentalScale": 360,
+        "terrainFrequency": 0.0085,
+        "terrainRoughness": 0.52,
+        "mountainIntensity": 0.72,
+        "mountainFrequency": 0.0042,
+        "hillDensity": 0.58,
+        "valleyIntensity": 0.38,
+        "oceanCoverage": 0.42,
+        "islandFalloff": 0.65,
+        "noiseOctaves": 5,
+        "noisePersistence": 0.5,
+        "noiseLacunarity": 2.05,
+        "globalTemperature": 0.54,
+        "globalHumidity": 0.55,
+        "biomeDiversity": 0.75,
+        "vegetationDensity": 0,
+        "treeDensity": 0.55,
+        "caveFrequency": 0.032,
+        "caveDensity": 0,
+        "geologicalResourceDensity": 0.5,
+        "renderDistance": 4,
+        "chunkGenerationBudget": 4,
+        "maxLoadedChunks": 640,
+        "workerCount": 0,
+        "shadowQuality": "medium",
+        "aoQuality": "high",
+        "maxPixelRatio": 2
+      },
+      "plugins": [
+        {
+          "id": "core:standard-materials",
+          "version": "0.3.0",
+          "initialized": true
+        },
+        {
+          "id": "core:fluid-physics",
+          "version": "0.3.0",
+          "initialized": true
+        },
+        {
+          "id": "ecology:wildlife",
+          "version": "0.3.0",
+          "initialized": true
+        },
+        {
+          "id": "fantasy:species",
+          "version": "0.3.0",
+          "initialized": true
+        },
+        {
+          "id": "fantasy:rpg-progression",
+          "version": "0.3.0",
+          "initialized": true
+        },
+        {
+          "id": "fantasy:magic",
+          "version": "0.3.0",
+          "initialized": true
+        },
+        {
+          "id": "fantasy:civilization",
+          "version": "0.3.0",
+          "initialized": true
+        },
+        {
+          "id": "fantasy:god-mode",
+          "version": "0.3.0",
+          "initialized": true
+        }
+      ]
+    },
+    {
+      "requestedAgents": 60,
+      "initialAgents": 60,
+      "finalAgents": 60,
+      "finalLivingAgents": 60,
+      "savedCharacters": 67704,
+      "ticks": 260,
+      "config": {
+        "worldName": "Aethelgard Prime",
+        "seed": "phase2-agents-60",
+        "preset": "medium",
+        "worldWidth": 128,
+        "worldLength": 128,
+        "worldHeight": 64,
+        "voxelSize": 1,
+        "chunkSize": 32,
+        "boundaryType": "ocean",
+        "generationType": "flat",
+        "generatorVersion": "1.0.0",
+        "baseElevation": 16,
+        "seaLevel": 8,
+        "continentalScale": 360,
+        "terrainFrequency": 0.0085,
+        "terrainRoughness": 0.52,
+        "mountainIntensity": 0.72,
+        "mountainFrequency": 0.0042,
+        "hillDensity": 0.58,
+        "valleyIntensity": 0.38,
+        "oceanCoverage": 0.42,
+        "islandFalloff": 0.65,
+        "noiseOctaves": 5,
+        "noisePersistence": 0.5,
+        "noiseLacunarity": 2.05,
+        "globalTemperature": 0.54,
+        "globalHumidity": 0.55,
+        "biomeDiversity": 0.75,
+        "vegetationDensity": 0,
+        "treeDensity": 0.55,
+        "caveFrequency": 0.032,
+        "caveDensity": 0,
+        "geologicalResourceDensity": 0.5,
+        "renderDistance": 4,
+        "chunkGenerationBudget": 4,
+        "maxLoadedChunks": 640,
+        "workerCount": 0,
+        "shadowQuality": "medium",
+        "aoQuality": "high",
+        "maxPixelRatio": 2
+      },
+      "plugins": [
+        {
+          "id": "core:standard-materials",
+          "version": "0.3.0",
+          "initialized": true
+        },
+        {
+          "id": "core:fluid-physics",
+          "version": "0.3.0",
+          "initialized": true
+        },
+        {
+          "id": "ecology:wildlife",
+          "version": "0.3.0",
+          "initialized": true
+        },
+        {
+          "id": "fantasy:species",
+          "version": "0.3.0",
+          "initialized": true
+        },
+        {
+          "id": "fantasy:rpg-progression",
+          "version": "0.3.0",
+          "initialized": true
+        },
+        {
+          "id": "fantasy:magic",
+          "version": "0.3.0",
+          "initialized": true
+        },
+        {
+          "id": "fantasy:civilization",
+          "version": "0.3.0",
+          "initialized": true
+        },
+        {
+          "id": "fantasy:god-mode",
+          "version": "0.3.0",
+          "initialized": true
+        }
+      ]
+    },
+    {
+      "requestedAgents": 100,
+      "initialAgents": 100,
+      "finalAgents": 100,
+      "finalLivingAgents": 100,
+      "savedCharacters": 110191,
+      "ticks": 260,
+      "config": {
+        "worldName": "Aethelgard Prime",
+        "seed": "phase2-agents-100",
+        "preset": "medium",
+        "worldWidth": 128,
+        "worldLength": 128,
+        "worldHeight": 64,
+        "voxelSize": 1,
+        "chunkSize": 32,
+        "boundaryType": "ocean",
+        "generationType": "flat",
+        "generatorVersion": "1.0.0",
+        "baseElevation": 16,
+        "seaLevel": 8,
+        "continentalScale": 360,
+        "terrainFrequency": 0.0085,
+        "terrainRoughness": 0.52,
+        "mountainIntensity": 0.72,
+        "mountainFrequency": 0.0042,
+        "hillDensity": 0.58,
+        "valleyIntensity": 0.38,
+        "oceanCoverage": 0.42,
+        "islandFalloff": 0.65,
+        "noiseOctaves": 5,
+        "noisePersistence": 0.5,
+        "noiseLacunarity": 2.05,
+        "globalTemperature": 0.54,
+        "globalHumidity": 0.55,
+        "biomeDiversity": 0.75,
+        "vegetationDensity": 0,
+        "treeDensity": 0.55,
+        "caveFrequency": 0.032,
+        "caveDensity": 0,
+        "geologicalResourceDensity": 0.5,
+        "renderDistance": 4,
+        "chunkGenerationBudget": 4,
+        "maxLoadedChunks": 640,
+        "workerCount": 0,
+        "shadowQuality": "medium",
+        "aoQuality": "high",
+        "maxPixelRatio": 2
+      },
+      "plugins": [
+        {
+          "id": "core:standard-materials",
+          "version": "0.3.0",
+          "initialized": true
+        },
+        {
+          "id": "core:fluid-physics",
+          "version": "0.3.0",
+          "initialized": true
+        },
+        {
+          "id": "ecology:wildlife",
+          "version": "0.3.0",
+          "initialized": true
+        },
+        {
+          "id": "fantasy:species",
+          "version": "0.3.0",
+          "initialized": true
+        },
+        {
+          "id": "fantasy:rpg-progression",
+          "version": "0.3.0",
+          "initialized": true
+        },
+        {
+          "id": "fantasy:magic",
+          "version": "0.3.0",
+          "initialized": true
+        },
+        {
+          "id": "fantasy:civilization",
+          "version": "0.3.0",
+          "initialized": true
+        },
+        {
+          "id": "fantasy:god-mode",
+          "version": "0.3.0",
+          "initialized": true
+        }
+      ]
+    }
+  ],
+  "checksum": 8041076,
+  "memory": {
+    "rss": 190328832,
+    "heapTotal": 120979456,
+    "heapUsed": 62227504,
+    "external": 6802360,
+    "arrayBuffers": 690557
+  },
+  "limitations": "Passive entity storage is not autonomous AI capacity. The 120-agent gameplay cap is unchanged. Radius comparison uses the same deterministic points and predicate. AI worlds evolve during timed samples; living populations can decline. Timings include Node/Vite SSR, exclude rendering/GPU/workers, and are reports without thresholds."
+}

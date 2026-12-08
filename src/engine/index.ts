@@ -108,11 +108,5 @@ export {
   validateChunkEdits,
 } from './persistence/WorldStorage';
 
-// Rendering & Camera Interfaces (Three.js adapter + NullRenderBackend)
-export { NullRenderBackend, ThreeRenderAdapter, type RenderBackend, type RenderStats } from './rendering/RenderBackend';
-export { SceneRenderer } from './rendering/SceneRenderer';
-export { IsometricCameraController } from './camera/IsometricCameraController';
-export { VoxelRaycaster, type RaycastVoxelResult } from './interaction/VoxelRaycaster';
-
-// Experimental / Legacy Reference Facade (Reference App A)
-export { VoxelEngine } from './core/VoxelEngine';
+// Renderer-independent contract. Optional graphical exports: ./rendering/index.ts.
+export { NullRenderBackend, type RenderBackend, type RenderStats } from './rendering/RenderBackend';

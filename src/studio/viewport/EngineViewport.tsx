@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { VoxelEngine } from '../../engine/core/VoxelEngine';
+import { VoxelEngine } from '../../apps/fantasy';
 import { defaultVoxelRegistry } from '../../engine/voxels/VoxelRegistry';
 import { useStudioStore } from '../../stores/studioStore';
 import { GodModePanel } from '../panels/GodModePanel';

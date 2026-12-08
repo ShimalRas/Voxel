@@ -1,17 +1,19 @@
 # Known issues
 
-Current milestone: v0.3.1 in progress. See [audit](ENGINE_AUDIT.md) and [migration gates](RUNTIME_MIGRATION.md).
+v0.3.1 remains unreleased; package/engine version stays 0.3.0.
 
-- Fantasy Studio still owns a legacy simulation clock and concrete managers. Sharing world data is the first migration step, not runtime consolidation.
-- Fantasy GUI exports v2; v3-to-v2 bridging can discard unknown plugin state. Full graphical/headless round trips have not been established. Custom entity components are not yet saved by the runtime.
-- Material-query injection is fixed, but fluids, behavior sampling, save validation and worker meshing still use global/default material assumptions. Namespace-based restore remapping remains incomplete.
-- Wildlife plugin time is fixed at `0.4`; automatic daylight uses a rate separate from the calendar. Runtime speed metrics report requested speed as effective speed.
-- Scheduler budgets are metadata; missing and cross-phase dependencies are not validated. Frequency remainder, world-reset accumulators and overload policies need correction.
-- Legacy behavior/settlement scans remain. `EntityWorld.removeComponent('Transform')` does not remove the corresponding spatial entry, and the wildlife bridge needs removal reconciliation for despawns. Do not increase the active entity cap as a substitute for this work.
-- Navigation remains bounded 2.5D A* with a linear open-set scan, no explicit path outcome, revision cache, multi-floor capability model or request budget.
-- Query caches are bounded but rebuild a full column after an edit. Repeated tall-world editing and agent workloads need realistic benchmarks. Building/terrain and water classification limits are documented in [query semantics](AUTHORITATIVE_QUERIES.md).
-- Existing lifecycle unit tests cover worker epochs, unloaded edits and geometry reuse; browser memory/GPU stress has not been measured. Water/AO/glass rendering issues remain on the later rendering roadmap.
-- The production build retains the existing bundle-size warning. Linting/formatting configuration and browser E2E automation have not been added in this increment.
-- Browser verification is pending: the browser connector was unavailable, and automatic approval review rejected selecting an unrelated signed-in Edge window without user approval.
+- Generic EntityWorld components are not serialized. Registration is a name set without schemas, migrations, hooks or persistence policy. SpawnManager plugin payloads own Fantasy state.
+- Scheduler accumulators and enabled state reset on load. Non-dividing-frequency checkpoints can diverge despite correct uninterrupted remainder handling.
+- v3 records materialMapping but does not fully remap edits, fluids, construction or plugin data. Missing-material retention is absent. Compatible worlds must retain current numeric IDs.
+- Default runtime registry objects/definitions are independent. Fluid simulation, behavior sampling, worker meshing, procedural roles and save validation still retain default/global material assumptions.
+- Automatic daylight uses legacy 0.008 cycles/s (125 s/cycle), separately from the default 120 s/calendar day. Lighting adjustments leave calendar time unchanged but affect night-sensitive behavior.
+- budgetMs is metadata, not an execution limit. Rolling/P95 metrics and deterministic work queues are absent.
+- Navigation is bounded 2.5D A*, without explicit partial/failed outcomes, revision-aware caching or centralized request budgets.
+- Citizen, dragon and settlement scans remain partly global. Mixed wildlife benchmarks show costly 100-agent ticks; passive storage capacity does not establish AI capacity. The 120-agent cap is unchanged.
+- Dedicated technical Studio, component inspector and profiler are planned. Existing studio panels belong to Fantasy. External controller contracts and inference integrations are not implemented.
+- Browser coverage includes startup, generation, edits/undo/redo, pause, v3 save/load/export, graphical/headless interchange and app switching. Camera modes, spawn/inspection, commands, construction, god powers, background recovery and long-running GPU/memory behavior need broader coverage.
+- Water/glass/AO seam defects and browser worker-count parity remain open. The production bundle retains its size warning.
+- npm audit on 2026-12-08 reported development-tool alerts: @vitest/mocker (moderate), tinypool and inherited vitest (critical). npm proposes a major Vitest upgrade; no force upgrade was applied. See [testing](TESTING.md).
+- Expanded CI has not run for this uncommitted increment. The successful workflow at 33d3f97 covers the older job set only.
 
-No user saves, release tags, license terms or published deployments were changed.
+Historical issues about GUI v2 export, independent Fantasy clocks, fixed wildlife time, stale Transform removal and missing browser automation were resolved in Phase II.

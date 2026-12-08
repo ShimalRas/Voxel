@@ -2,13 +2,15 @@
 
 All notable changes to the **Voxel World Engine** are documented in this file.
 
-## Unreleased — v0.3.1 foundation increment
+## Unreleased - v0.3.1 stabilization (not release-ready)
 
-- Fixed procedural voxel queries omitting vegetation; shared terrain/shape evaluation, bounded caches and consistent hydrology precision. Preserved representative generated chunk hashes.
-- Added current/generated terrain, solid, roof-material, water and multi-floor walkable queries with column invalidation for edits, undo/redo, simulation, registry changes and reset.
-- Applied the active registry to world queries and validated transaction material IDs before mutation.
-- Began Fantasy migration by attaching its chunk manager to authoritative world data and querying unloaded simulation terrain. Simulation ownership and graphical v3 persistence migration remain pending.
-- Added CI, reproducible report-only benchmarks, 14 regression tests and updated engineering documentation. Current local suite: 86 tests in 21 files; strict typecheck/build pass. Real browser parity remains unverified.
+- Unified Fantasy, Terrain and headless ownership under EngineRuntime; FantasyApplication services validate commands and provide detached snapshots. FantasyViewport retains presentation controls without a second clock/manager loop.
+- Preserved default Fantasy population, starter settlement, update order and 20 Hz settlement policy; exact seeded initial/40-tick compatibility snapshots remain unchanged.
+- Migrated graphical IndexedDB/import/export/autosave to modular v3. Added real WebGL graphical/headless round-trip and app-switching tests.
+- Reconciled entity death/despawn/removal/reset, bounded wildlife perception, authoritative time access, scheduler dependency/remainder handling and measured effective speed.
+- Removed the engine-to-application compatibility export. Split graphical SDK exports into engine/rendering; moved legacy entity projection into modules/ecology. Added four architecture tests and isolated default runtime registry definitions.
+- Added entity benchmarks, CI browser/entity jobs and synchronized engineering documentation. Current local unit/integration suite: 104 tests in 25 files; strict checking/build and world benchmarks pass. See docs/TESTING.md for browser execution and limitations.
+- Generic component persistence, material remapping, scheduler checkpoint timing, worker registry independence, dedicated Studio and broader release verification remain open. Package/engine version stays 0.3.0.
 
 ## [0.3.0] - 2026-12-08 — Reusable Modular Engine Architecture
 

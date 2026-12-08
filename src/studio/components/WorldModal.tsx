@@ -121,6 +121,7 @@ export const WorldModal: React.FC<WorldModalProps> = ({
               <div className="flex gap-2">
                 <input
                   type="text"
+                  aria-label="Seed"
                   value={seed}
                   onChange={(e) => setSeed(e.target.value)}
                   className="flex-1 bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 font-mono text-slate-100"

@@ -1,31 +1,17 @@
-# Entity Framework & Spatial Indexing (`v0.3`)
+# Entity components and spatial indexing
 
-## Architecture
+EntityWorld stores entity records, component maps and an 8-voxel-cell X/Z spatial hash. It supports radius/box/nearest queries, component membership filters and kind/faction filtering. Components are optional per entity.
 
-- **`EntitySpatialIndex`** ([EntitySpatialIndex.ts](../src/engine/entities/EntitySpatialIndex.ts)): Cell-bucketed 2D spatial hash (`cellSize = 8` voxels default) tracking entity `(x, y, z)` coordinates for fast `queryRadius`, `queryBox`, and `findNearest` lookups without O(N) full-registry scans.
-- **`EntityWorld`** ([EntityWorld.ts](../src/engine/entities/EntityWorld.ts)): Manages stable entity IDs, typed component stores, component membership queries, `EntitySpatialIndex` updates, and `EngineEventBus` lifecycle emissions (`entity.created`, `entity.removed`, `entity.moved`).
+Built-in names are Transform, Velocity, Collider, Health, Movement, Navigation, Renderable, Inventory, Behaviour and Interaction. registerComponentType registers a name; setComponent also registers names. Only Transform currently has explicit value validation (finite x/y/z/yaw).
 
----
+Transform writes update spatial membership and emit entity.moved. Removing Transform removes its spatial entry. Entity removal clears every component and emits entity.removed. clear uses that lifecycle and resets auto-ID allocation.
 
-## Reusable Core Components
+Entity records contain id, kind, tags and ownerId (null by default). Ownership is diagnostic metadata today; it does not enforce authorization or automatic cleanup.
 
-| Component | Fields |
-|---|---|
-| `Transform` | `x, y, z, yaw` (updates `EntitySpatialIndex` automatically) |
-| `Velocity` | `vx, vy, vz` |
-| `Collider` | `radius, height, solid` |
-| `Health` | `hp, maxHp, dead` |
-| `Movement` | `baseSpeed, swims, amphibious, grounded` |
-| `Navigation` | `targetX, targetZ, waypoints` |
-| `Renderable` | `kind, scale, visible` |
-| `Inventory` | `items: Record<string, number>` |
-| `Behaviour` | `state, timer, order` |
-| `Interaction` | `selectable, interactRadius` |
+## Legacy adapter
 
-Plugins can register game-specific components at startup via `ctx.entities.registerComponentType('Mana')` (e.g., `RpgProgressionPlugin` registers `Attributes`, `Mana`, `Skills`, `Spellbook`, `Faction`).
+Import syncLegacyEntity from `src/modules/ecology/LegacyEntityAdapter.ts`; it is no longer an EntityWorld method. Wildlife projects Identity, Transform, Velocity, Health, Movement, Behaviour and Faction from plugin-owned WorldEntity models. Dead bodies keep render/model state but lose Transform until despawn. Species-specific movement assumptions remain in this adapter, outside generic EntityWorld.
 
----
+Use [application services](APPLICATION_SERVICES.md) to command Fantasy entities. Projected components are overwritten, and some nested legacy values share references. [Ownership](ENTITY_LIFECYCLE.md) identifies authoritative writers.
 
-## Legacy Adapter (`syncLegacyEntity`)
-
-Existing `WorldEntity` objects managed by `SpawnManager` remain 100% functional while synchronizing live positions, vitals, movement, and faction tags into `EntityWorld.syncLegacyEntity(entity)` every tick inside `WildlifeEcologyPlugin`.
+A versioned namespaced [component registry](COMPONENT_REGISTRY.md) and arbitrary component persistence remain planned. Generic entities currently disappear on load. Spatial tests compare hundreds of records against brute force; benchmarks distinguish passive storage from AI capacity.

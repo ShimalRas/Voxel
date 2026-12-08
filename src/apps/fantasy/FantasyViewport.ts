@@ -18,7 +18,7 @@ import { IsometricCameraController } from '../../engine/camera/IsometricCameraCo
 
 import { VoxelRaycaster } from '../../engine/interaction/VoxelRaycaster';
 import { SceneRenderer } from '../../engine/rendering/SceneRenderer';
-import { ThreeRenderAdapter } from '../../engine/rendering/RenderBackend';
+import { ThreeRenderAdapter } from '../../engine/rendering/ThreeRenderAdapter';
 import type { EngineRuntime } from '../../engine/core/EngineRuntime';
 import { createFantasyApplication, type FantasyApplicationServices } from './FantasyApplication';
 

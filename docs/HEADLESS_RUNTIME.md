@@ -1,19 +1,11 @@
-# Headless Runtime Execution (`v0.3`)
+# Headless execution
 
-`EngineRuntime` runs in pure Node.js, Vitest, Web Workers, or server environments with zero Three.js rendering, WebGL context, React UI, or DOM dependencies.
+EngineRuntime and the root SDK initialize in Node without React, Zustand, Three.js, WebGL or a DOM. Architecture tests inspect value imports and initialize independent zero-DOM runtimes. NullRenderBackend is the default.
 
----
+WorldDataStore/WorldQueryService answer procedural/edited terrain without resident render chunks. Hosts call step(ticks) or advance(dtSeconds), then dispose.
 
-## How It Works
+For Fantasy, import createFantasyApplication directly from apps/fantasy/FantasyApplication. It opts into simulation content without creating a viewport. The apps/fantasy barrel also exports the graphical viewport, so headless hosts should use the direct factory entry.
 
-Pass `renderBackend: new NullRenderBackend()` (the default when omitted) to `createEngineRuntime()`:
+The [headless example](../src/examples/headlessSimulation.ts) covers terrain-only and full-pack operation. [Browser integration](BROWSER_TESTING.md) loads an actual graphical v3 save into the headless factory, advances five ticks and restores it in the GUI.
 
-- `WorldDataStore` and `WorldQueryService` answer terrain/biome/walkability/region queries and persist voxel edits in `VoxelEditStore` without creating WebGL meshes or streaming render chunks.
-- `SimulationClock`, `SystemScheduler`, `EngineEventBus`, `EntityWorld`, `EntitySpatialIndex`, and registered `EnginePlugin`s advance deterministically via `runtime.step(ticks)` or `runtime.advance(dtSeconds)`.
-- `runtime.saveWorld()` exports a `SavedWorldRecordV3` JSON payload that loads cleanly into both another headless runtime AND Reference App A (graphical Fantasy Studio).
-
----
-
-## Included Automated Example
-
-See [headlessSimulation.ts](../src/examples/headlessSimulation.ts) (`runHeadlessSimulation()`), verified by [headless_modular.test.ts](../tests/headless_modular.test.ts) in both **terrain-only** mode (`StandardMaterialsPlugin`) and **full fantasy** mode (`createFantasySandboxPlugins()`).
+Current interchange covers plugin-owned Fantasy state, edits and clock with standard numeric materials. Generic component persistence, material remapping and scheduler fractional checkpointing remain open. Reproducibility is limited to [tested seeded workloads](SIMULATION_DETERMINISM.md). A standalone CLI and AI Lab are planned.

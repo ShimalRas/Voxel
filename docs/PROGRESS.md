@@ -1,5 +1,26 @@
 # Development Progress Log
 
+## 2026-12-08 - Phase III verification and engine boundary increment
+
+- Inspected base commit 33d3f97 and confirmed its older GitHub workflow succeeded. Work remains in the canonical nested checkout; no commit/push/version bump was made.
+- Removed engine/core/VoxelEngine's reverse application export and migrated callers to apps/fantasy.
+- Split optional graphical SDK exports from the root headless SDK; RenderBackend no longer imports Three/SceneRenderer.
+- Extracted the legacy entity projection into modules/ecology and documented authoritative fields/lifecycle.
+- Isolated default runtime material definitions with clone/freeze and explicit replacement revisions.
+- Added architecture/import graph and zero-DOM/two-runtime tests. Clean install, strict check, 104 tests/25 files and production build pass. Dated world/entity benchmark reports were executed; see BENCHMARKS.md and TESTING.md.
+- Expanded CI with entity benchmark and isolated Chromium jobs/artifacts. New workflow execution remains pending.
+- Synchronized stale Phase I documentation and added explicit implemented/planned ownership, material, Studio, profiler and controller documents.
+
+## 2026-12-08 - Phase II runtime unification (commit 33d3f97)
+
+- Added Fantasy application services and a presentation-only viewport around one EngineRuntime.
+- Preserved seeded legacy population/order and added command, lifecycle, construction, combat, night-rest, persistence and magic tests.
+- Fixed restored behavior RNG consumption; retained scheduler remainder in uninterrupted execution and separated requested/observed speed.
+- Migrated GUI storage to v3 and added isolated Edge WebGL graphical/headless round-trip/app switching tests (two passed in the preceding phase).
+- Added passive 100/250/500/1,000 entity and autonomous 20/60/100 wildlife benchmarks. The active cap stayed 120.
+
+The entries below are historical. Their pending issues and old counts describe the earlier implementation; use TESTING.md and KNOWN_ISSUES.md for current status.
+
 ## 2026-12-08 — v0.3.1 authoritative world foundation
 
 - Inspected the current implementation and corrected earlier documentation that claimed a completed single-runtime gate.

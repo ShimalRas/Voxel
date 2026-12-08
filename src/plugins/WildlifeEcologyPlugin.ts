@@ -1,3 +1,4 @@
+import { syncLegacyEntity } from '../modules/ecology/LegacyEntityAdapter';
 import type { FactionManager } from '../engine/civilization/FactionManager';
 import type { SettlementManager } from '../engine/civilization/SettlementManager';
 import { ENTITY_SPECIES } from '../engine/entities/EntitySpecies';
@@ -36,7 +37,7 @@ export class WildlifeEcologyPlugin implements EnginePlugin<Record<string, unknow
     this.spawnManager = new SpawnManager(ctx.getConfig().seed);
     ctx.registerPluginService(this.id, this.spawnManager);
     this.unsubscribeRegistry = this.spawnManager.registry.subscribe((kind, entity) => {
-      if (kind === 'created') ctx.entities.syncLegacyEntity(entity);
+      if (kind === 'created') syncLegacyEntity(ctx.entities, entity);
       else ctx.entities.removeEntity(entity.id);
     });
     ctx.events.on('entity.removed', ({ id }) => this.spawnManager.registry.unregister(id), this.id);
@@ -80,7 +81,7 @@ export class WildlifeEcologyPlugin implements EnginePlugin<Record<string, unknow
             .sort((a, b) => this.spawnManager.registry.getInsertionOrder(a) - this.spawnManager.registry.getInsertionOrder(b))
             .map((id) => this.spawnManager.registry.get(id)!)
             .filter(Boolean),
-          onEntityUpdated: (entity) => ctx.entities.syncLegacyEntity(entity),
+          onEntityUpdated: (entity) => syncLegacyEntity(ctx.entities, entity),
         });
 
       },
@@ -89,7 +90,7 @@ export class WildlifeEcologyPlugin implements EnginePlugin<Record<string, unknow
       id: 'ecology:entity-sync', phase: 'cleanup', frequencyHz: 20, ownerId: this.id,
       update: () => {
         // Position/health projection after movement AND spells. Removals are event-driven.
-        for (const entity of this.spawnManager.registry.getAll()) ctx.entities.syncLegacyEntity(entity);
+        for (const entity of this.spawnManager.registry.getAll()) syncLegacyEntity(ctx.entities, entity);
       },
     });
   }
@@ -107,14 +108,14 @@ export class WildlifeEcologyPlugin implements EnginePlugin<Record<string, unknow
       ctx.worldData.getBounds(),
     );
     for (const ent of this.spawnManager.registry.getAll()) {
-      ctx.entities.syncLegacyEntity(ent);
+      syncLegacyEntity(ctx.entities, ent);
     }
   }
 
   onWorldLoaded(ctx: EnginePluginContext): void {
     if (!this.restored) this.spawnManager.reset(ctx.getConfig().seed);
     for (const ent of this.spawnManager.registry.getAll()) {
-      if (!ent.dead) ctx.entities.syncLegacyEntity(ent);
+      if (!ent.dead) syncLegacyEntity(ctx.entities, ent);
     }
   }
 
@@ -126,7 +127,7 @@ export class WildlifeEcologyPlugin implements EnginePlugin<Record<string, unknow
     this.restored = true;
     this.spawnManager.deserialize(state);
     for (const ent of this.spawnManager.registry.getAll()) {
-      if (!ent.dead) ctx.entities.syncLegacyEntity(ent);
+      if (!ent.dead) syncLegacyEntity(ctx.entities, ent);
     }
   }
 

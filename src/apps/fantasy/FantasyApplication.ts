@@ -1,3 +1,4 @@
+import { syncLegacyEntity } from '../../modules/ecology/LegacyEntityAdapter';
 import { accepted, rejected, type CommandResult } from '../../engine/core/CommandResult';
 import { createEngineRuntime, type EngineRuntime, type EngineRuntimeOptions } from '../../engine/core/EngineRuntime';
 import { commandNearbyDragons } from '../../engine/entities/behaviors/CitizenBehavior';
@@ -92,7 +93,7 @@ export class FantasyApplicationServices {
       if (!entity) return rejected('invalid-entity', 'Entity was not found.');
       if (!name.trim()) return rejected('rejected', 'Entity name cannot be empty.');
       entity.name = name.trim();
-      this.runtime.entities.syncLegacyEntity(entity);
+      syncLegacyEntity(this.runtime.entities, entity);
       this.runtime.events.emitCustom('fantasy:entity.updated', { id, action: 'rename' });
       return accepted(structuredClone(entity), `Renamed ${entity.name}.`);
     }),
@@ -291,7 +292,7 @@ export class FantasyApplicationServices {
             ralliedDragons += commandNearbyDragons(entity, order, this.environment(), order.type === 'attack' ? 40 : 36);
           }
         }
-        this.runtime.entities.syncLegacyEntity(entity);
+        syncLegacyEntity(this.runtime.entities, entity);
       }
       if (command.type === 'move') this.magic.addWaypoint(command.target.x, command.target.y, command.target.z, '#38bdf8');
       if (command.type === 'attack') {

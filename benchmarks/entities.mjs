@@ -90,7 +90,10 @@ try {
   }
   const pkg = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8'));
   const report = { timestamp: new Date().toISOString(), engineVersion: pkg.version,
-    increment: 'phase2-runtime-unification-unreleased', environment: { node: process.version, platform: process.platform, arch: process.arch },
+    increment: 'phase3-boundary-verification-unreleased',
+    source: { baseCommit: process.env.BENCHMARK_COMMIT ?? process.env.GITHUB_SHA ?? null,
+      workingTree: process.env.BENCHMARK_WORKTREE ?? (process.env.CI ? 'CI checkout' : 'unspecified') },
+    environment: { node: process.version, platform: process.platform, arch: process.arch },
     hardware: { cpu: os.cpus()[0]?.model, logicalCpus: os.cpus().length, memoryBytes: os.totalmem() },
     warmupSamples: 3, measurements, scenarios, checksum, memory: process.memoryUsage(),
     limitations: 'Passive entity storage is not autonomous AI capacity. The 120-agent gameplay cap is unchanged. Radius comparison uses the same deterministic points and predicate. AI worlds evolve during timed samples; living populations can decline. Timings include Node/Vite SSR, exclude rendering/GPU/workers, and are reports without thresholds.' };

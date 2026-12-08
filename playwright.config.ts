@@ -4,6 +4,7 @@ export default defineConfig({
   testDir: './e2e',
   fullyParallel: false,
   workers: 1,
+  reporter: [['list'], ['html', { open: 'never' }]],
   timeout: 120_000,
   expect: { timeout: 30_000 },
   use: {
@@ -13,7 +14,10 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   projects: [
-    { name: 'chromium', use: { browserName: 'chromium' } },
+    { name: 'chromium', use: {
+      browserName: 'chromium',
+      launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] },
+    } },
     { name: 'msedge', use: { browserName: 'chromium', channel: 'msedge' } },
   ],
   webServer: {

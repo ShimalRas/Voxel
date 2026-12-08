@@ -17,7 +17,7 @@ import { PluginManager, type EnginePlugin, type EnginePluginContext } from '../p
 import { EngineRegistries } from '../registries/ContentRegistry';
 import { NullRenderBackend, type RenderBackend } from '../rendering/RenderBackend';
 import { SimulationClock } from '../simulation/SimulationClock';
-import { defaultVoxelRegistry, VoxelRegistry } from '../voxels/VoxelRegistry';
+import { VoxelRegistry } from '../voxels/VoxelRegistry';
 import { WorkerPool } from '../workers/WorkerPool';
 import { VoxelEditStore, type SerializedChunkEdits } from '../world/VoxelEditStore';
 import { validateWorldConfig } from '../world/WorldConfigValidator';
@@ -96,7 +96,7 @@ export class EngineRuntime {
     this.config = structuredClone(options.config);
     this.worldId = generateWorldSaveId(this.config.worldName);
     this.worldRules = { ...createDefaultWorldRules(), ...(options.worldRules ?? {}) };
-    this.voxelRegistry = options.voxelRegistry ?? defaultVoxelRegistry;
+    this.voxelRegistry = options.voxelRegistry ?? new VoxelRegistry();
 
     this.entities = new EntityWorld(options.spatialCellSize ?? 8, this.events);
     this.worldData = new WorldDataStore(this.config, this.editStore, null, this.voxelRegistry);

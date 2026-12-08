@@ -1,18 +1,15 @@
-# Voxel Engine project vision
+# Voxel project direction
 
-Voxel Engine is a modular, browser-first, real-time world simulation engine. Its specialization is persistent, autonomous, evolving worlds. The engine is the product; fantasy content demonstrates its capabilities.
+Voxel Engine is a general-purpose modular, browser-first, real-time world simulation engine. Applications opt into domain content. Authoritative simulation stays independent of cameras, UI state and external model providers.
 
-| Component | Responsibility | Current state |
+| Product | Purpose | Current state |
 | --- | --- | --- |
-| Voxel Engine | Authoritative world data, generation, entities, scheduling, plugins, persistence and rendering contracts | Foundation implemented; stabilization in progress |
-| Voxel Studio | World creation, editing, inspection, simulation controls and diagnostics | Existing Fantasy Studio UI; broader developer tools planned |
-| Voxel: Fantasy | Independent fantasy application using the public engine SDK | Existing playable application; runtime migration incomplete |
-| Voxel Headless | DOM-free simulation, experiments, tests and benchmarks | Runtime and example implemented; dedicated CLI planned |
+| Voxel Engine | Reusable world data, generation, entities, scheduling, plugins and persistence | Foundation implemented; v0.3.1 gates open |
+| Voxel Studio | Technical inspection, editing, profiling and engine development | Independent application planned; current studio panels serve Fantasy |
+| Voxel: Fantasy | Flagship real-time technology demonstrator | Uses one EngineRuntime through application services and viewport |
+| Voxel Headless | Renderer-independent simulation and experiments | Runtime/example and graphical interchange tests implemented; CLI planned |
+| Voxel AI Lab | Optional external-controller research | Future track; no model/provider dependency |
 
-Terrain Sandbox is the minimal second application. Ecology, outbreak, urban and worldbuilding applications remain possible future validation environments, not simultaneous development commitments.
+Terrain Sandbox is the existing independent terrain application. Expanded geography, environmental simulation, inhabitants, large populations and societies follow the [roadmap](DEVELOPMENT_PLAN.md).
 
-Preserve existing functionality and save compatibility through incremental migration. Keep authoritative simulation independent of rendering, camera location and UI state. Implement reusable capabilities once, with application rules and content supplied by optional plugins. Prioritize correctness, deterministic execution within documented limits, measured performance, strict TypeScript checking and maintenance. Distinguish implemented, tested, partial, experimental and planned functionality.
-
-Current work is limited to [v0.3.1 stabilization](DEVELOPMENT_PLAN.md). Workspace restructuring, expanded geography, weather, biological models and new fantasy features follow that foundation. No public release, package publication or licensing change is authorized by this roadmap.
-
-See [engine boundaries](ENGINE_BOUNDARIES.md), [current audit](ENGINE_AUDIT.md), [feature parity](FEATURE_PARITY.md) and [runtime migration](RUNTIME_MIGRATION.md).
+Preserve working features and save compatibility through measured increments. Distinguish implemented, verified, transitional and planned capabilities. The package remains v0.3.0 until required release gates pass. No publication or license change is part of this work.

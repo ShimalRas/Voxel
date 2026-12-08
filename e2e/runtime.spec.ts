@@ -9,25 +9,29 @@ async function savedWorld(page: Page): Promise<SavedWorldRecordV3 | undefined> {
     open.onsuccess = () => {
       const db = open.result;
       const request = db.transaction('worlds', 'readonly').objectStore('worlds').getAll();
-      request.onsuccess = () => { db.close(); resolve(request.result.find((world) => world.name === 'Phase II browser world')); };
+      request.onsuccess = () => { db.close(); resolve(request.result.find((world) => world.name === 'Phase III browser world')); };
       request.onerror = () => { db.close(); reject(request.error); };
     };
   }));
 }
 
 test('Fantasy WebGL, terrain edits, v3 IndexedDB and real graphical/headless interchange', async ({ page }) => {
+  // This integration test waits for real worker generation twice, including CI software rendering.
+  test.setTimeout(300_000);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');
   await expect(page.locator('canvas[data-engine]')).toBeVisible();
   await page.getByTitle('Create New World').click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('World Name').fill('Phase II browser world');
+  await dialog.getByLabel('World Name').fill('Phase III browser world');
+  await dialog.getByLabel('Seed', { exact: true }).fill('phase3-browser-runtime');
   await dialog.getByLabel('World Size Preset').selectOption('micro');
   await dialog.getByLabel('Generation Archetype').selectOption('flat');
   await page.getByRole('button', { name: 'Create & Generate' }).click();
   await expect.poll(() => page.locator('footer').innerText()).toMatch(/Draw Calls:\s*[1-9]/);
   await page.getByTitle('Pause or Resume Simulation').click();
+  await expect(page.locator('footer')).toContainText(/Gen:\s*100%/, { timeout: 120_000 });
   await page.getByTitle('Place (Key 2)').click();
   const canvas = page.locator('canvas[data-engine]');
   const box = await canvas.boundingBox();
@@ -77,6 +81,7 @@ test('Fantasy WebGL, terrain edits, v3 IndexedDB and real graphical/headless int
   const download = page.waitForEvent('download');
   await page.getByTitle('Export World JSON').click();
   expect((await download).suggestedFilename()).toMatch(/\.voxelworld\.json$/);
+  await expect(page.locator('footer')).toContainText(/Gen:\s*100%/, { timeout: 120_000 });
   await page.screenshot({ path: 'test-results/fantasy-runtime.png' });
   expect(errors).toEqual([]);
 });

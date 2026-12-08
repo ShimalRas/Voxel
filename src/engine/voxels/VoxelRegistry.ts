@@ -611,6 +611,9 @@ export class VoxelRegistry {
   }
 
   register(definition: VoxelDefinition, namespacedId?: string): void {
+    definition = structuredClone(definition);
+    if (definition.faceColors) Object.freeze(definition.faceColors);
+    Object.freeze(definition);
     if (!Number.isInteger(definition.id) || definition.id < 0 || definition.id > 65535) {
       throw new Error('Voxel material IDs must be integers in the Uint16 range.');
     }

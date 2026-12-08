@@ -1,3 +1,4 @@
+import { syncLegacyEntity } from '../src/modules/ecology/LegacyEntityAdapter';
 import { describe, expect, it } from 'vitest';
 import { EntitySpatialIndex, EntityWorld } from '../src/engine';
 import { SpawnManager } from '../src/engine/entities/SpawnManager';
@@ -93,7 +94,7 @@ describe('EntitySpatialIndex & EntityWorld Components', () => {
     // Legacy SpawnManager adapter test + scaled benchmark check (1,000 spatial entries)
     const spawner = new SpawnManager('spatial-adapt');
     const hero = spawner.spawnEntity('dragonoid', 40, 22, 40)!;
-    world.syncLegacyEntity(hero);
+    syncLegacyEntity(world, hero);
     expect(world.hasComponent(hero.id, 'Transform')).toBe(true);
     expect(world.hasComponent(hero.id, 'Faction')).toBe(true);
 

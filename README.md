@@ -2,7 +2,7 @@
 
 Voxel is evolving into a modular, real-time world simulation engine. Voxel Studio is the development environment, Voxel: Fantasy is its flagship demonstrator, and Terrain Sandbox/headless execution validate reuse. See the [project vision](docs/PROJECT_VISION.md).
 
-**v0.3.1 is in progress.** This increment fixes authoritative procedural/surface queries and starts Fantasy's world-data migration. Fantasy still owns a legacy simulation runtime and v2 GUI persistence; consolidation and graphical parity are pending. See the [current audit](docs/ENGINE_AUDIT.md), [migration strategy](docs/RUNTIME_MIGRATION.md), [feature parity](docs/FEATURE_PARITY.md), [query API](docs/AUTHORITATIVE_QUERIES.md) and [benchmarks](docs/BENCHMARKS.md). Local verification: **86 passing tests across 21 files**, strict TypeScript checking and production build passed. Browser verification remains pending.
+**v0.3.1 is in progress; package version remains v0.3.0.** Fantasy, Terrain and headless hosts now use one EngineRuntime. Fantasy uses validated application services and modular v3 persistence. The root SDK excludes graphical/Fantasy value imports; graphical helpers and the compatibility viewport have separate entries. Local verification: **104 tests across 25 files**, strict checking, production build, both benchmark runners and **two isolated Edge browser tests pass**. Generic component persistence, material remapping, scheduler checkpoint timing, independent technical Studio and broader release gates remain open. See [testing and limitations](docs/TESTING.md), [current audit](docs/ENGINE_AUDIT.md), [feature parity](docs/FEATURE_PARITY.md), [query API](docs/AUTHORITATIVE_QUERIES.md) and [benchmarks](docs/BENCHMARKS.md).
 
 A modular, high-performance, browser-based 3D voxel world engine and world creation studio built with TypeScript (strict mode), Three.js, React, Zustand, Vite, Web Workers, and IndexedDB.
 
@@ -47,12 +47,12 @@ A modular, high-performance, browser-based 3D voxel world engine and world creat
   - **Command Tool (`7`)**: Left-click or drag a marquee box to select multiple units, and right-click terrain or hostile units to issue **Move**, **Attack**, or **Gather** orders with visual waypoint beacons and 2.5D A* pathfinding around walls, cliffs, and lava.
   - **Stance & Build Controls**: Switch unit stances (`Aggressive` / `Defensive` / `Passive`) and queue faction buildings (`Cottage`, `Watchtower`, `Forge`, `Shrine`) from the Commander HUD & Inspector.
 - **God Mode Toolkit (`8`)**:
-  - **16 Divine Powers** across 4 tabs: Terrain Shaping (`Raise`, `Lower`, `Smite`, `Oasis`), Miracles & Disasters (`Great Heal`, `Meteor`, `Firestorm`, `Blizzard`, `Lightning`), Civilizations (`Found Human`, `Found Elf`, `Found Orc`, `Found Dwarf`, `Raze Territory`), and Mythic Summons (`Fire/Frost/Crystal Dragons`, `Rune Golem`), plus `1x / 2x / 5x` simulation speed controls.
+  - **17 Divine Powers** across 4 tabs: Terrain Shaping (`Raise`, `Lower`, `Smite`, `Oasis`), Miracles & Disasters (`Great Heal`, `Meteor`, `Firestorm`, `Blizzard`, `Lightning`), Civilizations (`Found Human`, `Found Elf`, `Found Orc`, `Found Dwarf`, `Raze Territory`), and Mythic Summons (`Fire/Frost/Crystal Dragons`, `Rune Golem`), plus `1x / 2x / 5x` simulation speed controls.
 - **Reusable Modular Engine Architecture (`v0.3.0`)**:
   - **Public Engine SDK (`src/engine/index.ts`)**: Renderer-independent `EngineRuntime`, `WorldDataStore` / `WorldQueryService`, `EntityWorld` + `EntitySpatialIndex`, `EngineEventBus`, `SystemScheduler`, `PluginManager`, `ContentRegistry`, and modular `v3` persistence.
-  - **Two Reference Applications + Headless Mode**: **App A** (Flagship Fantasy World Studio, default) using the legacy facade while migration to the 8-plugin pack remains pending; **App B** (`TerrainSandboxApp`, accessible via `App B` button or `?app=terrain`) running only `StandardMaterialsPlugin` on the same engine; and `runHeadlessSimulation()` for zero-DOM server/CLI simulation.
+  - **Two Reference Applications + Headless Mode**: **App A** (Voxel: Fantasy, default) using FantasyApplication services and a presentation-only FantasyViewport around one EngineRuntime; **App B** (`TerrainSandboxApp`, accessible via `App B` button or `?app=terrain`) running only `StandardMaterialsPlugin` on the same engine; and `runHeadlessSimulation()` for zero-DOM server/CLI simulation.
 - **World Creation Studio UI & Full Persistence (v2 / v3)**:
-  - Full-viewport studio with Configuration sidebar, 2D interactive World Overview Minimap (click to jump camera), World, Settlement & Unit Inspector (`Follow`, `Stance`, `Queue Build`, `Despawn`), Visualization Modes (`Natural`, `Biome`, `Elevation`, `Temperature`, `Humidity`, `Mineral Resources`, `Territories`, `Chunk Boundaries`, `Wireframe`), Sculpt/Build/Command/God Tools (`1`–`8`), PNG Snapshot capture, **v2 IndexedDB Save / Save As / 60s Autosave** (persisting terrain edits, settlements, build queues, factions, entities, fluids, magic, and world calendar), legacy v1 migration, and `.voxelworld.json` Export/Import.
+  - Full-viewport studio with Configuration sidebar, 2D interactive World Overview Minimap (click to jump camera), World, Settlement & Unit Inspector (`Follow`, `Stance`, `Queue Build`, `Despawn`), Visualization Modes (`Natural`, `Biome`, `Elevation`, `Temperature`, `Humidity`, `Mineral Resources`, `Territories`, `Chunk Boundaries`, `Wireframe`), Sculpt/Build/Command/God Tools (`1`–`8`), PNG Snapshot capture, **v3 IndexedDB Save / Save As / 60s Autosave** (persisting terrain edits, settlements, build queues, factions, entities, fluids, magic, and world calendar), legacy v1 migration, and `.voxelworld.json` Export/Import.
 
 ## Setup & Commands
 
@@ -63,6 +63,10 @@ npm run test      # Run Vitest automated test suite
 npm run typecheck # Run strict TypeScript check (tsc --noEmit)
 npm run build     # Typecheck + production Vite bundle
 npm run benchmark # Seeded report-only world/query benchmarks
+npm run benchmark:entities # Passive storage and real wildlife workloads
+npx playwright install chromium # Isolated test browser
+npm run test:browser -- --project=chromium # Browser/WebGL integration
+npm run test:browser -- --project=msedge   # Installed Edge alternative
 ```
 
 ## Camera & Viewport Controls

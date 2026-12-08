@@ -22,6 +22,14 @@ export interface EnginePlugin<TConfig = Record<string, unknown>, TState = unknow
 }
 ```
 
+## Current composition and persistence limits
+
+The Fantasy application factory composes this pack outside EngineRuntime. Its policy preserves 20 wildlife, a starter settlement and 20 Hz settlements ordered before wildlife and magic. Standalone plugin defaults may differ. getTimeOfDay supplies runtime lighting time to behavior; it is no longer fixed at 0.4.
+
+Use public engine contracts and owner IDs for cleanup. The ecology adapter in modules/ecology projects legacy models; generic EntityWorld no longer imports WorldEntity. Some optional domain implementations still live physically under engine and use internal imports.
+
+Unknown pluginStates survive re-save and are cleared on new world creation. Loading missing known payloads clears previous-world data. Full plugin configuration/version metadata retention and plugin schema migration are not implemented. Do not assume arbitrary custom component/material references are persisted or remapped.
+
 ---
 
 ## Built-In Reference Plugins (`src/plugins/`)

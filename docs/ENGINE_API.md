@@ -1,61 +1,36 @@
-# Voxel Engine Public SDK (`src/engine/index.ts`) — v0.3.0
+# Engine SDK and application entries
 
-Applications should import public capabilities from [index.ts](../src/engine/index.ts). Existing Fantasy adapters/plugins still use internal imports; public service extraction is pending in [runtime migration](RUNTIME_MIGRATION.md).
-
-The v0.3.1 increment adds `SurfaceKind`, `ColumnSurfaces`, `getColumnSurfaces`, and `getWalkableSurfaces`, and changes default `getSurfaceHeight` to current terrain. Request `'generated-terrain'` for the old procedural elevation. Heights are voxel Y; walkable results are standing feet Y. See [query semantics and limitations](AUTHORITATIVE_QUERIES.md). World-data writes validate material IDs against the store's active registry.
-
----
-
-## Quick Start (Creating an Independent Application)
+Package version remains 0.3.0. These source entry changes are unreleased; the SDK is under active development.
 
 ```ts
+import { createEngineRuntime, NullRenderBackend, VoxelId } from './engine';
 import { createDefaultWorldConfig } from './config/defaults';
-import {
-  createEngineRuntime,
-  NullRenderBackend,
-  ThreeRenderAdapter,
-  SceneRenderer,
-  VoxelId,
-} from './engine';
 import { StandardMaterialsPlugin } from './plugins/StandardMaterialsPlugin';
 
-const config = createDefaultWorldConfig();
-
-// Browser graphical application: new ThreeRenderAdapter(new SceneRenderer(container, config))
-// Headless simulation / server / CLI: new NullRenderBackend()
 const runtime = createEngineRuntime({
-  config,
-  renderBackend: new NullRenderBackend(),
+  config: createDefaultWorldConfig(),
+  renderBackend: new NullRenderBackend(), // default
   plugins: [new StandardMaterialsPlugin()],
 });
-
 runtime.setVoxel(0, 40, 0, VoxelId.Brick);
 runtime.step(20);
-const snapshot = runtime.saveWorld();
+const checkpoint = runtime.saveWorld(); // modular v3
 runtime.dispose();
 ```
 
----
+| Capability | Entry |
+| --- | --- |
+| Runtime, clock, events, scheduling, world/chunk data, generation, registries, entities, physics, persistence, RenderBackend/NullRenderBackend | src/engine |
+| SceneRenderer, ThreeRenderAdapter, camera and raycaster | src/engine/rendering |
+| VoxelEngine compatibility facade, FantasyViewport, factory and services | src/apps/fantasy |
+| Legacy entity projection | src/modules/ecology/LegacyEntityAdapter |
 
-## Core SDK Exports
+engine/core/VoxelEngine was removed. ThreeRenderAdapter is no longer in RenderBackend.ts or the root SDK. Existing consumers have been migrated.
 
-| Category | Symbols | Stability |
-|---|---|---|
-| **Runtime & Clock** | `EngineRuntime`, `createEngineRuntime`, `SimulationClock`, `EngineEventBus`, `SystemScheduler` | Stable (`v0.3`) |
-| **World Data** | `WorldDataStore`, `WorldQueryService`, `VoxelEditStore`, `validateWorldConfig` | Stable (`v0.3`) |
-| **Chunk Subsystems** | `ChunkManager`, `ChunkDataStore`, `ChunkCache`, `ChunkGenerationService`, `ChunkMeshService`, `ChunkStreamingManager`, `ChunkRenderManager`, `Chunk` | Stable (`v0.3`) |
-| **Plugins & Registries** | `PluginManager`, `EnginePlugin`, `EnginePluginContext`, `ContentRegistry`, `EngineRegistries`, `VoxelRegistry`, `defaultVoxelRegistry` | Stable (`v0.3`) |
-| **Entity & Spatial** | `EntityWorld`, `EntitySpatialIndex`, core component types | Stable (`v0.3`) |
-| **Physics & Gen** | `FluidSimulator`, `WorldGenerator`, coordinate helpers (`worldToChunkCoord`, `getWorldBounds`, etc.) | Stable (`v0.3`) |
-| **Persistence** | `validateAndMigrateModularRecord`, `migrateV2ToV3`, `convertV3ToV2Bridge`, `serializeModularWorldExportJson`, `parseAndValidateModularWorldJson`, v1/v2 helpers | Stable (`v0.3`) |
-| **Rendering** | `RenderBackend`, `NullRenderBackend`, `ThreeRenderAdapter`, `SceneRenderer`, `IsometricCameraController`, `VoxelRaycaster` | Stable (`v0.3`) |
-| **Legacy Studio Facade** | `VoxelEngine` (Reference App A studio facade) | Transitional |
+createEngineRuntime initializes plugins; direct EngineRuntime construction requires initialize. Call advance(frameSeconds) in a host loop or step(ticks) explicitly, then dispose on unmount. Runtime disposes the backend; applications own input listeners and cameras.
 
----
+WorldQueryService provides current/generated terrain, solids, roof-material, water and multi-floor walking queries. Default getSurfaceHeight means current terrain. Heights are voxel Y; walkable results describe standing feet one above floors. See [query semantics](AUTHORITATIVE_QUERIES.md).
 
-## Ownership & Lifecycle Rules
+Runtime registries are independent by default. Explicit injection can share one intentionally. Use register to replace frozen definitions and advance cache revision. Complete custom numeric-ID generation/worker/persistence support and generic component save/restore remain open gates.
 
-1. **Initialization:** Construct `EngineRuntime` with desired plugins (or call `runtime.registerPlugin(...)`) and call `runtime.initialize()` (automatically called by `createEngineRuntime`).
-2. **Tick Execution:** Advance simulation explicitly via `runtime.step(ticks)` (headless) or `runtime.advance(frameDtSeconds)` (real-time loop).
-3. **Renderer Binding:** `EngineRuntime` never owns DOM listeners. Browser applications attach `ThreeRenderAdapter` and `IsometricCameraController`, calling `runtime.streamAround(wx, wz)` and `runtime.renderBackend.render(camera)`.
-4. **Disposal:** Always invoke `runtime.dispose()` when unmounting an app or switching sandboxes. It calls `onWorldDisposed`, disposes all plugins in reverse dependency order, clears `EventBus` listeners and `SystemScheduler` systems, terminates Web Workers, and disposes the active `RenderBackend`.
+Use [Fantasy services](APPLICATION_SERVICES.md) for gameplay commands.

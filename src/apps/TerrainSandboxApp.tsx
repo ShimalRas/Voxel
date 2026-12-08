@@ -1,3 +1,4 @@
+import { IsometricCameraController, SceneRenderer, ThreeRenderAdapter, VoxelRaycaster } from '../engine/rendering';
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Box, Compass, Hammer, MousePointer, RefreshCw, Trash2 } from 'lucide-react';
 import { createDefaultWorldConfig, generateRandomSeed } from '../config/defaults';
@@ -5,11 +6,7 @@ import {
   createEngineRuntime,
   defaultVoxelRegistry,
   EngineRuntime,
-  IsometricCameraController,
-  SceneRenderer,
-  ThreeRenderAdapter,
   VoxelId,
-  VoxelRaycaster,
 } from '../engine';
 import { StandardMaterialsPlugin } from '../plugins/StandardMaterialsPlugin';
 import type { CameraMode } from '../types/camera';

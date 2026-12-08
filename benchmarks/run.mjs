@@ -88,7 +88,9 @@ try {
   const report = {
     timestamp: new Date().toISOString(),
     engineVersion: pkg.version,
-    increment: 'v0.3.1-authoritative-world-foundation-unreleased',
+    increment: 'phase3-boundary-verification-unreleased',
+    source: { baseCommit: process.env.BENCHMARK_COMMIT ?? process.env.GITHUB_SHA ?? null,
+      workingTree: process.env.BENCHMARK_WORKTREE ?? (process.env.CI ? 'CI checkout' : 'unspecified') },
     environment: { node: process.version, platform: process.platform, arch: process.arch },
     hardware: { cpu: os.cpus()[0]?.model, logicalCpus: os.cpus().length, memoryBytes: os.totalmem() },
     config,

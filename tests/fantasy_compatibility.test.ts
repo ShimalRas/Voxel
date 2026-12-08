@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { compatibilityConfig } from './fixtures/fantasyScenario';
-import { VoxelEngine } from '../src/engine/core/VoxelEngine';
+import { VoxelEngine } from '../src/apps/fantasy';
 import { convertV3ToV2Bridge } from '../src/engine/persistence/WorldStorage';
 import type { SavedWorldRecordV2, SavedWorldRecordV3 } from '../src/types/persistence';
 

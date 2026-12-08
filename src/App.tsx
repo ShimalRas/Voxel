@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { TerrainSandboxApp } from './apps/TerrainSandboxApp';
 import { createDefaultWorldConfig } from './config/defaults';
 import { WORLD_SIZE_PRESETS } from './config/presets';
-import { VoxelEngine } from './engine/core/VoxelEngine';
+import { VoxelEngine } from './apps/fantasy';
 import { MAX_ACTIVE_ENTITIES } from './engine/entities/SpawnManager';
 import {
   deleteSavedWorldFromIndexedDB,

@@ -23,6 +23,44 @@ jobs:
       - run: npm run build
       - run: npm run benchmark -- benchmarks/results/ci.json
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: world-query-benchmark
           path: benchmarks/results/ci.json
+
+  entities:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run benchmark:entities -- benchmarks/results/ci-entities.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: entity-benchmark
+          path: benchmarks/results/ci-entities.json
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser -- --project=chromium
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-report
+          path: |
+            playwright-report/
+            test-results/

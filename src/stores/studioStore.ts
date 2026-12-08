@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { createDefaultWorldConfig, generateRandomSeed } from '../config/defaults';
 import { WORLD_SIZE_PRESETS } from '../config/presets';
-import type { SelectionMarqueeBox } from '../engine/core/VoxelEngine';
+import type { SelectionMarqueeBox } from '../apps/fantasy';
 import type { SavedWorldSummary } from '../engine/persistence/WorldStorage';
 import { validateWorldConfig } from '../engine/world/WorldConfigValidator';
 import type { CameraMode } from '../types/camera';
