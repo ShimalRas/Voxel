@@ -1,4 +1,42 @@
-# Development Plan & Master Roadmap (v0.1 → v1.0)
+# Development plan
+
+## Active milestone: v0.3.1 — Unified Runtime and Architectural Separation
+
+The v0.3.0 code is an established feature baseline, not proof that its architectural release gate passed. Stabilize the foundation before adding simulation domains. See [project vision](PROJECT_VISION.md), [boundaries](ENGINE_BOUNDARIES.md) and [migration design](RUNTIME_MIGRATION.md).
+
+| Deliverable | Current status |
+| --- | --- |
+| Audit and verification baseline | Tested: 72 baseline tests, typecheck and build passed locally |
+| Vegetation and procedural query agreement | Implemented and tested: shared stamps, caches, six archetypes, flora, caves, geology and water |
+| Authoritative surfaces | Implemented and tested: terrain, solids, building-material roofs, water, walkable floors and invalidation |
+| Runtime consolidation | Started: Fantasy shares world data; managers and clock still require ownership switch |
+| Unified v3 graphical persistence | Pending: UI migration and actual graphical/headless round trips |
+| Spatial integration and entity ownership | Partial baseline: index exists, legacy scans and stale-removal cases remain |
+| Authoritative time | Pending: remove fixed wildlife time, reconcile calendar/daylight |
+| Active material registry | Partial: world queries/validation fixed; physics, behavior, meshing and save remapping remain |
+| Scheduler/clock and navigation | Pending: dependencies, budgets, overload, reset, path results/cache/revisions |
+| Lifecycle | Existing regression coverage passes; browser stress and memory measurements pending |
+| CI and benchmarks | Added locally; remote CI execution not yet run |
+
+Release gate: Fantasy, Terrain Sandbox and headless execution use one authoritative runtime, preserve features and pass migration acceptance checks. **This increment does not complete v0.3.1.**
+
+## Current long-term roadmap
+
+| Release | Focus | Release gate |
+| --- | --- | --- |
+| v0.4 | World infrastructure, regional geography, watersheds, rivers/lakes, geology, extensible generation, vegetation, seams and terrain LOD | Coherent deterministic worlds across loading states |
+| v0.5 | Fields, climate, weather, seasons, temperature, moisture and vegetation growth | Environmental systems interact with terrain and inhabitants |
+| v0.6 | Components, needs, perception, memory, utility AI, tasks, navigation, reproduction, aging and genetics foundations | Coherent autonomous individual life cycles |
+| v0.7 | Regions, simulation LOD, aggregate populations, worker processing, regional scheduling and hierarchical navigation | Measured, correct scaling beyond the existing 120-active-entity baseline |
+| v0.8 | Inventories, production, trade, construction, settlements, groups, migration and history | Societies develop through real resource/population constraints |
+| v0.9 | SDK preparation, plugin tools, Studio profiler, scenarios, headless CLI, experiments and starter applications | New applications use documented public interfaces |
+| v1.0 | Stable versioned engine/SDK, persistence, tests, benchmarks, Studio and independent applications | Reliable reusable platform within documented reproducibility limits |
+
+Fantasy demonstrates reusable engine capabilities. Other reference applications are added when required to validate an abstraction. Performance targets remain provisional; this plan authorizes no entity-limit increase, language rewrite, public release or license change.
+
+## Archived plan (superseded)
+
+The following records earlier planning. Its completion labels and release ordering are historical, not current verified status; use the tables above and [FEATURE_PARITY.md](FEATURE_PARITY.md).
 
 ## Baseline Milestones (v0.1 — Verified Complete)
 

@@ -25,7 +25,7 @@ import { FactionManager } from '../civilization/FactionManager';
 import { SettlementManager } from '../civilization/SettlementManager';
 import { commandNearbyDragons } from '../entities/behaviors/CitizenBehavior';
 import { SpawnManager } from '../entities/SpawnManager';
-import { WorldGenerator } from '../generation/WorldGenerator';
+import type { WorldGenerator } from '../generation/WorldGenerator';
 import { applyGodPower } from '../godmode/GodPowers';
 import { VoxelRaycaster } from '../interaction/VoxelRaycaster';
 import { SpellSystem } from '../magic/SpellSystem';
@@ -35,6 +35,8 @@ import { SimulationClock } from '../simulation/SimulationClock';
 import { WorkerPool } from '../workers/WorkerPool';
 import { VoxelEditStore, type SerializedChunkEdits } from '../world/VoxelEditStore';
 import { validateWorldConfig } from '../world/WorldConfigValidator';
+import { WorldDataStore } from '../world/WorldDataStore';
+import { WorldQueryService } from '../world/WorldQueryService';
 
 export interface SelectionMarqueeBox {
   x: number;
@@ -64,7 +66,9 @@ export interface EngineCallbacks {
  */
 export class VoxelEngine {
   private config: WorldConfig;
-  private worldGenerator: WorldGenerator;
+  private readonly worldData: WorldDataStore;
+  private readonly worldQuery: WorldQueryService;
+  private get worldGenerator(): WorldGenerator { return this.worldData.getGenerator(); }
   private readonly renderer: SceneRenderer;
   private readonly cameraController: IsometricCameraController;
   private readonly workerPool: WorkerPool;
@@ -124,7 +128,9 @@ export class VoxelEngine {
     this.config = structuredClone(initialConfig);
     this.callbacks = callbacks;
     this.worldId = generateWorldSaveId(this.config.worldName);
-    this.worldGenerator = new WorldGenerator(this.config);
+    this.editStore = new VoxelEditStore();
+    this.worldData = new WorldDataStore(this.config, this.editStore);
+    this.worldQuery = new WorldQueryService(this.worldData);
 
     const width = container.clientWidth || 800;
     const height = container.clientHeight || 600;
@@ -135,7 +141,6 @@ export class VoxelEngine {
     this.cameraController = new IsometricCameraController(width, height, initialTargetY);
 
     this.workerPool = new WorkerPool(this.config.workerCount);
-    this.editStore = new VoxelEditStore();
     this.chunkManager = new ChunkManager(this.config, this.workerPool, this.editStore, {
       onChunkMeshReady: (chunk, meshData) => {
         this.renderer.upsertChunkMesh(chunk.key, meshData);
@@ -144,7 +149,7 @@ export class VoxelEngine {
       onChunkUnloaded: (key) => {
         this.renderer.removeChunkMesh(key);
       },
-    });
+    }, this.worldData);
 
     this.spawnManager = new SpawnManager(this.config.seed);
     this.simulationClock.setPaused(false);
@@ -185,9 +190,9 @@ export class VoxelEngine {
             col.surfaceY + 1,
             wz,
             {
-              getVoxel: (x, y, z) => this.chunkManager.getVoxel(x, y, z),
+              getVoxel: (x, y, z) => this.worldData.readVoxel(x, y, z).voxelId ?? undefined,
               setVoxelFromSimulation: (x, y, z, id) => this.chunkManager.setVoxelFromSimulation(x, y, z, id),
-              sampleSurfaceY: (x, z) => this.worldGenerator.sampleColumnInfo(x, z).surfaceY,
+              sampleSurfaceY: (x, z) => this.worldQuery.getSurfaceHeight(x, z).surfaceY ?? this.config.seaLevel,
               getSeaLevel: () => this.config.seaLevel,
             },
             this.spawnManager,
@@ -209,10 +214,10 @@ export class VoxelEngine {
     }
 
     const worldAccessor = {
-      getVoxel: (wx: number, wy: number, wz: number) => this.chunkManager.getVoxel(wx, wy, wz),
+      getVoxel: (wx: number, wy: number, wz: number) => this.worldData.readVoxel(wx, wy, wz).voxelId ?? undefined,
       setVoxelFromSimulation: (wx: number, wy: number, wz: number, id: number) =>
         this.chunkManager.setVoxelFromSimulation(wx, wy, wz, id),
-      sampleSurfaceY: (wx: number, wz: number) => this.worldGenerator.sampleColumnInfo(wx, wz).surfaceY,
+      sampleSurfaceY: (wx: number, wz: number) => this.worldQuery.getSurfaceHeight(wx, wz).surfaceY ?? this.config.seaLevel,
       getSeaLevel: () => this.config.seaLevel,
       getBounds: () => this.chunkManager.getBounds(),
     };
@@ -220,7 +225,7 @@ export class VoxelEngine {
     this.settlementManager.step(fixedDt, worldAccessor, this.factionManager, this.spawnManager);
 
     this.spawnManager.step(fixedDt, {
-      getVoxel: (wx, wy, wz) => this.chunkManager.getVoxel(wx, wy, wz),
+      getVoxel: (wx, wy, wz) => this.worldData.readVoxel(wx, wy, wz).voxelId ?? undefined,
       setVoxel: (wx, wy, wz, id) => this.chunkManager.setVoxelFromSimulation(wx, wy, wz, id),
       sampleColumnInfo: (wx, wz) => this.worldGenerator.sampleColumnInfo(wx, wz),
       getBounds: () => this.chunkManager.getBounds(),
@@ -1042,7 +1047,6 @@ export class VoxelEngine {
     this.config = structuredClone(newConfig);
     this.worldId = generateWorldSaveId(this.config.worldName);
     this.createdAt = Date.now();
-    this.worldGenerator = new WorldGenerator(this.config);
     this.renderer.clearAllChunks();
     this.renderer.entityRenderer.clear();
     this.renderer.effectsRenderer.clear();
@@ -1121,7 +1125,6 @@ export class VoxelEngine {
     this.config = structuredClone(record.config);
     this.worldId = record.id;
     this.createdAt = record.createdAt;
-    this.worldGenerator = new WorldGenerator(this.config);
     this.renderer.clearAllChunks();
     this.renderer.entityRenderer.clear();
     this.renderer.effectsRenderer.clear();

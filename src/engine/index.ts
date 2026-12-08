@@ -50,7 +50,7 @@ export {
   type VoxelWriteDelta,
   type VoxelWriteOp,
 } from './world/WorldDataStore';
-export { WorldQueryService, type RegionSummary } from './world/WorldQueryService';
+export { WorldQueryService, type RegionSummary, type ColumnSurfaces, type SurfaceKind } from './world/WorldQueryService';
 export { VoxelEditStore, type SerializedChunkEdits } from './world/VoxelEditStore';
 export { validateWorldConfig } from './world/WorldConfigValidator';
 

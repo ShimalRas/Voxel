@@ -16,4 +16,4 @@ Pass `renderBackend: new NullRenderBackend()` (the default when omitted) to `cre
 
 ## Included Automated Example
 
-See [headlessSimulation.ts](file:///c:/Users/shima/Videos/Voxel/src/examples/headlessSimulation.ts) (`runHeadlessSimulation()`), verified by [headless_modular.test.ts](file:///c:/Users/shima/Videos/Voxel/tests/headless_modular.test.ts) in both **terrain-only** mode (`StandardMaterialsPlugin`) and **full fantasy** mode (`createFantasySandboxPlugins()`).
+See [headlessSimulation.ts](../src/examples/headlessSimulation.ts) (`runHeadlessSimulation()`), verified by [headless_modular.test.ts](../tests/headless_modular.test.ts) in both **terrain-only** mode (`StandardMaterialsPlugin`) and **full fantasy** mode (`createFantasySandboxPlugins()`).

@@ -8,13 +8,13 @@ import { ClimateGenerator } from './climate/ClimateGenerator';
 import { GeologyGenerator } from './geology/GeologyGenerator';
 import { HydrologyGenerator } from './hydrology/HydrologyGenerator';
 import { ElevationGenerator } from './terrain/ElevationGenerator';
-import { VegetationGenerator } from './vegetation/VegetationGenerator';
+import { VegetationGenerator, type ColumnSampler } from './vegetation/VegetationGenerator';
 
 export interface ColumnDiagnosticInfo {
-  surfaceY: number;
-  biome: BiomeId;
-  temperature: number;
-  humidity: number;
+  readonly surfaceY: number;
+  readonly biome: BiomeId;
+  readonly temperature: number;
+  readonly humidity: number;
 }
 
 /**
@@ -29,6 +29,17 @@ export class WorldGenerator {
   private readonly hydrology: HydrologyGenerator;
   private readonly caves: CaveGenerator;
   private readonly vegetation: VegetationGenerator;
+  private readonly columns = new Map<string, ColumnDiagnosticInfo>();
+  private readonly vegetationSampler: ColumnSampler = {
+    getSurfaceInfo: (wx, wz) => {
+      const info = this.sampleColumnInfo(wx, wz);
+      return {
+        surfaceY: info.surfaceY,
+        biome: info.biome,
+        hasSurfaceCave: this.caves.isCaveAir(wx, info.surfaceY, wz, info.surfaceY, this.config),
+      };
+    },
+  };
 
   constructor(config: WorldConfig) {
     this.config = config;
@@ -41,15 +52,25 @@ export class WorldGenerator {
   }
 
   sampleColumnInfo(wx: number, wz: number): ColumnDiagnosticInfo {
+    const key = `${wx},${wz}`;
+    const cached = this.columns.get(key);
+    if (cached) {
+      this.columns.delete(key);
+      this.columns.set(key, cached);
+      return cached;
+    }
     const elev = this.elevation.sample(wx, wz, this.config);
     const clim = this.climate.sample(wx, wz, elev.surfaceY, this.config);
     const biome = classifyBiome(elev.surfaceY, clim.temperature, clim.humidity, this.config);
-    return {
+    const info = Object.freeze({
       surfaceY: elev.surfaceY,
       biome,
       temperature: clim.temperature,
       humidity: clim.humidity,
-    };
+    });
+    if (this.columns.size >= 8192) this.columns.delete(this.columns.keys().next().value!);
+    this.columns.set(key, info);
+    return info;
   }
 
   /**
@@ -57,11 +78,19 @@ export class WorldGenerator {
    * without requiring a full 32^3 chunk buffer or active WebGL renderer.
    */
   sampleBaseVoxel(wx: number, wy: number, wz: number): number {
+    wx = Math.floor(wx);
+    wy = Math.floor(wy);
+    wz = Math.floor(wz);
     const bounds = getWorldBounds(this.config);
     if (!isWithinWorldBounds(wx, wy, wz, bounds)) {
       return VoxelId.Air;
     }
     const info = this.sampleColumnInfo(wx, wz);
+    const terrain = this.sampleTerrainVoxel(wx, wy, wz, info);
+    return this.vegetation.sampleVoxel(wx, wy, wz, terrain, this.config, this.vegetationSampler);
+  }
+
+  private sampleTerrainVoxel(wx: number, wy: number, wz: number, info: ColumnDiagnosticInfo): number {
     if (wy <= info.surfaceY) {
       const voxelId = this.geology.sampleVoxel(wx, wy, wz, info.surfaceY, info.biome, this.config);
       if (
@@ -73,7 +102,8 @@ export class WorldGenerator {
       return voxelId;
     }
     if (wy <= this.config.seaLevel) {
-      return this.hydrology.sampleWaterVoxel(wy, info.surfaceY, info.temperature, info.biome, this.config);
+      // Match the established chunk column precision, including the freezing threshold.
+      return this.hydrology.sampleWaterVoxel(wy, info.surfaceY, Math.fround(info.temperature), info.biome, this.config);
     }
     return VoxelId.Air;
   }
@@ -110,6 +140,8 @@ export class WorldGenerator {
 
     // Fast-path pure sky chunks strictly above terrain, sea level, and max canopy height
     if (minWy > this.config.seaLevel && minWy > maxSurfaceY + 12) {
+      // Canopies anchored on higher terrain just outside the chunk can still intersect it.
+      this.vegetation.populateChunk(cx, cy, cz, S, data, this.config, this.vegetationSampler);
       return data;
     }
 
@@ -137,37 +169,15 @@ export class WorldGenerator {
           const biome = biomes[colIdx];
           const temp = temps[colIdx];
 
-          let voxelId: number = VoxelId.Air;
-
-          if (wy <= surfaceY) {
-            voxelId = this.geology.sampleVoxel(wx, wy, wz, surfaceY, biome, this.config);
-            if (
-              voxelId !== VoxelId.Bedrock &&
-              this.caves.isCaveAir(wx, wy, wz, surfaceY, this.config)
-            ) {
-              voxelId = wy <= 3 && surfaceY > 18 ? VoxelId.Lava : VoxelId.Air;
-            }
-          } else if (wy <= this.config.seaLevel) {
-            voxelId = this.hydrology.sampleWaterVoxel(wy, surfaceY, temp, biome, this.config);
-          }
-
-          data[localToIndex(lx, ly, lz, S)] = voxelId;
+          data[localToIndex(lx, ly, lz, S)] = this.sampleTerrainVoxel(wx, wy, wz, {
+            surfaceY, biome, temperature: temp, humidity: 0,
+          });
         }
       }
     }
 
     // Stage H: Cross-chunk deterministic vegetation
-    this.vegetation.populateChunk(cx, cy, cz, S, data, this.config, {
-      getSurfaceInfo: (wx, wz) => {
-        const info = this.sampleColumnInfo(wx, wz);
-        const hasSurfaceCave = this.caves.isCaveAir(wx, info.surfaceY, wz, info.surfaceY, this.config);
-        return {
-          surfaceY: info.surfaceY,
-          biome: info.biome,
-          hasSurfaceCave,
-        };
-      },
-    });
+    this.vegetation.populateChunk(cx, cy, cz, S, data, this.config, this.vegetationSampler);
 
     return data;
   }

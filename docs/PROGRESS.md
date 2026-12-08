@@ -1,5 +1,22 @@
 # Development Progress Log
 
+## 2026-12-08 — v0.3.1 authoritative world foundation
+
+- Inspected the current implementation and corrected earlier documentation that claimed a completed single-runtime gate.
+- Established an actual baseline: 72 tests / 19 files, typecheck and production build passed.
+- Shared deterministic terrain/vegetation evaluation between point queries and chunks. Added bounded metadata/stamp caches, consistent hydrology precision and canopy handling in sky chunks.
+- Added authoritative current/generated terrain, solid, roof-material, water and multi-floor walking queries with column/material/reset invalidation.
+- Validated transactions/material IDs against the active query registry. Wired runtime registry options into world data.
+- Started Fantasy migration by sharing `WorldDataStore`, using its generator and reading unloaded simulation voxels authoritatively. Legacy managers/clock/v2 export remain intact for later migration.
+- Added two regression suites: 86 tests / 21 files pass; production build and strict checking pass. Existing bundle warning remains.
+- Capped Vitest concurrency at two workers after a concurrent build/test run timed out in two existing CPU-heavy tests; the final isolated full suite passed without changing assertions.
+- Added CI and report-only benchmarks with hardware/config metadata, percentiles and original chunk hashes.
+- Added project vision, boundaries, migration strategy, API/query semantics, current audit, known issues, testing and benchmark notes.
+- The outer project and nested Git checkout had identical baseline files. Applied the same changes to the clean checkout for GitHub Desktop review, after checking for intervening edits; no commit or push was made.
+- Browser verification pending: browser connection unavailable; auto-review rejected selecting an unrelated Edge window without approval. Full runtime/persistence/spatial/time/scheduler migration remains open.
+
+The historical checklists below record prior work; they do not imply v0.3.1 completion. See [current roadmap](DEVELOPMENT_PLAN.md).
+
 ## Status Overview
 
 - [x] Pre-implementation workspace inspection

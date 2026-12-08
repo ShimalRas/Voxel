@@ -1,4 +1,8 @@
-# Procedural Isometric Voxel World Engine
+# Voxel Engine
+
+Voxel is evolving into a modular, real-time world simulation engine. Voxel Studio is the development environment, Voxel: Fantasy is its flagship demonstrator, and Terrain Sandbox/headless execution validate reuse. See the [project vision](docs/PROJECT_VISION.md).
+
+**v0.3.1 is in progress.** This increment fixes authoritative procedural/surface queries and starts Fantasy's world-data migration. Fantasy still owns a legacy simulation runtime and v2 GUI persistence; consolidation and graphical parity are pending. See the [current audit](docs/ENGINE_AUDIT.md), [migration strategy](docs/RUNTIME_MIGRATION.md), [feature parity](docs/FEATURE_PARITY.md), [query API](docs/AUTHORITATIVE_QUERIES.md) and [benchmarks](docs/BENCHMARKS.md). Local verification: **86 passing tests across 21 files**, strict TypeScript checking and production build passed. Browser verification remains pending.
 
 A modular, high-performance, browser-based 3D voxel world engine and world creation studio built with TypeScript (strict mode), Three.js, React, Zustand, Vite, Web Workers, and IndexedDB.
 
@@ -46,7 +50,7 @@ A modular, high-performance, browser-based 3D voxel world engine and world creat
   - **16 Divine Powers** across 4 tabs: Terrain Shaping (`Raise`, `Lower`, `Smite`, `Oasis`), Miracles & Disasters (`Great Heal`, `Meteor`, `Firestorm`, `Blizzard`, `Lightning`), Civilizations (`Found Human`, `Found Elf`, `Found Orc`, `Found Dwarf`, `Raze Territory`), and Mythic Summons (`Fire/Frost/Crystal Dragons`, `Rune Golem`), plus `1x / 2x / 5x` simulation speed controls.
 - **Reusable Modular Engine Architecture (`v0.3.0`)**:
   - **Public Engine SDK (`src/engine/index.ts`)**: Renderer-independent `EngineRuntime`, `WorldDataStore` / `WorldQueryService`, `EntityWorld` + `EntitySpatialIndex`, `EngineEventBus`, `SystemScheduler`, `PluginManager`, `ContentRegistry`, and modular `v3` persistence.
-  - **Two Reference Applications + Headless Mode**: **App A** (Flagship Fantasy World Studio, default) powered by the full 8-plugin pack; **App B** (`TerrainSandboxApp`, accessible via `App B` button or `?app=terrain`) running only `StandardMaterialsPlugin` on the same engine; and `runHeadlessSimulation()` for zero-DOM server/CLI simulation.
+  - **Two Reference Applications + Headless Mode**: **App A** (Flagship Fantasy World Studio, default) using the legacy facade while migration to the 8-plugin pack remains pending; **App B** (`TerrainSandboxApp`, accessible via `App B` button or `?app=terrain`) running only `StandardMaterialsPlugin` on the same engine; and `runHeadlessSimulation()` for zero-DOM server/CLI simulation.
 - **World Creation Studio UI & Full Persistence (v2 / v3)**:
   - Full-viewport studio with Configuration sidebar, 2D interactive World Overview Minimap (click to jump camera), World, Settlement & Unit Inspector (`Follow`, `Stance`, `Queue Build`, `Despawn`), Visualization Modes (`Natural`, `Biome`, `Elevation`, `Temperature`, `Humidity`, `Mineral Resources`, `Territories`, `Chunk Boundaries`, `Wireframe`), Sculpt/Build/Command/God Tools (`1`–`8`), PNG Snapshot capture, **v2 IndexedDB Save / Save As / 60s Autosave** (persisting terrain edits, settlements, build queues, factions, entities, fluids, magic, and world calendar), legacy v1 migration, and `.voxelworld.json` Export/Import.
 
@@ -58,6 +62,7 @@ npm run dev       # Start Vite development server
 npm run test      # Run Vitest automated test suite
 npm run typecheck # Run strict TypeScript check (tsc --noEmit)
 npm run build     # Typecheck + production Vite bundle
+npm run benchmark # Seeded report-only world/query benchmarks
 ```
 
 ## Camera & Viewport Controls

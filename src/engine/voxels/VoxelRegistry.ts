@@ -598,6 +598,7 @@ const INITIAL_VOXELS: VoxelDefinition[] = [
 ];
 
 export class VoxelRegistry {
+  private revision = 0;
   private readonly definitionsById: Array<VoxelDefinition | undefined> = [];
   private readonly definitionsByName = new Map<string, VoxelDefinition>();
   private readonly namespaceToId = new Map<string, number>();
@@ -610,11 +611,25 @@ export class VoxelRegistry {
   }
 
   register(definition: VoxelDefinition, namespacedId?: string): void {
+    if (!Number.isInteger(definition.id) || definition.id < 0 || definition.id > 65535) {
+      throw new Error('Voxel material IDs must be integers in the Uint16 range.');
+    }
+    const previous = this.definitionsById[definition.id];
+    if (previous) {
+      this.definitionsByName.delete(previous.name.toLowerCase());
+      const oldNamespace = this.idToNamespace.get(definition.id);
+      if (oldNamespace) this.namespaceToId.delete(oldNamespace);
+    }
     this.definitionsById[definition.id] = definition;
     this.definitionsByName.set(definition.name.toLowerCase(), definition);
     const ns = namespacedId ?? this.defaultNamespacedId(definition);
     this.namespaceToId.set(ns, definition.id);
     this.idToNamespace.set(definition.id, ns);
+    this.revision++;
+  }
+
+  getRevision(): number {
+    return this.revision;
   }
 
   private defaultNamespacedId(def: VoxelDefinition): string {

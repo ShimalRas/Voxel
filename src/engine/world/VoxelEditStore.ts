@@ -14,6 +14,9 @@ export interface SerializedChunkEdits {
  * Sparse storage for user voxel edits, decoupled from deterministic base terrain.
  */
 export class VoxelEditStore {
+  private revision = 0;
+  private resetRevision = 0;
+  private readonly columnRevisions = new Map<string, number>();
   private readonly editsByChunk = new Map<string, Map<number, number>>();
   private totalEditCount = 0;
 
@@ -36,7 +39,10 @@ export class VoxelEditStore {
     if (!chunkEdits.has(idx)) {
       this.totalEditCount++;
     }
-    chunkEdits.set(idx, voxelId);
+    if (chunkEdits.get(idx) !== voxelId) {
+      this.columnRevisions.set(`${wx},${wz}`, ++this.revision);
+      chunkEdits.set(idx, voxelId);
+    }
   }
 
   getVoxel(wx: number, wy: number, wz: number, chunkSize: number): number | undefined {
@@ -70,6 +76,13 @@ export class VoxelEditStore {
   clear(): void {
     this.editsByChunk.clear();
     this.totalEditCount = 0;
+    this.columnRevisions.clear();
+    this.resetRevision = ++this.revision;
+  }
+
+  /** Changes only for this column, or whenever edits are cleared/restored. */
+  getColumnRevision(wx: number, wz: number): number {
+    return this.columnRevisions.get(`${wx},${wz}`) ?? this.resetRevision;
   }
 
   getEditCount(): number {

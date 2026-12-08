@@ -1,6 +1,8 @@
 # Voxel Engine Public SDK (`src/engine/index.ts`) — v0.3.0
 
-Applications and game plugins import core engine capabilities from [index.ts](file:///c:/Users/shima/Videos/Voxel/src/engine/index.ts) without reaching into private subsystem implementation files.
+Applications should import public capabilities from [index.ts](../src/engine/index.ts). Existing Fantasy adapters/plugins still use internal imports; public service extraction is pending in [runtime migration](RUNTIME_MIGRATION.md).
+
+The v0.3.1 increment adds `SurfaceKind`, `ColumnSurfaces`, `getColumnSurfaces`, and `getWalkableSurfaces`, and changes default `getSurfaceHeight` to current terrain. Request `'generated-terrain'` for the old procedural elevation. Heights are voxel Y; walkable results are standing feet Y. See [query semantics and limitations](AUTHORITATIVE_QUERIES.md). World-data writes validate material IDs against the store's active registry.
 
 ---
 

@@ -1,6 +1,6 @@
 import type { BiomeId } from '../../types/biome';
 import { VoxelId } from '../../types/voxel';
-import { defaultVoxelRegistry } from '../voxels/VoxelRegistry';
+import type { WorldGenerator } from '../generation/WorldGenerator';
 import type {
   VoxelQueryResult,
   VoxelReadStatus,
@@ -19,12 +19,32 @@ export interface RegionSummary {
   outOfBoundsCount: number;
 }
 
+export type SurfaceKind = 'generated-terrain' | 'terrain' | 'highest-solid' | 'roof' | 'water';
+
+export interface ColumnSurfaces {
+  generatedTerrainY: number;
+  terrainY: number | null;
+  highestSolidY: number | null;
+  roofY: number | null;
+  waterY: number | null;
+}
+
+interface CachedColumn {
+  generator: WorldGenerator;
+  editRevision: number;
+  materialRevision: number;
+  voxels: Uint16Array;
+  surfaces: ColumnSurfaces;
+  walkable: Map<number, number[]>;
+}
+
 /**
  * High-level headless-safe query API over WorldDataStore for simulation,
  * navigation, AI, and tools without coupling callers to chunk loading state.
  */
 export class WorldQueryService {
   private readonly store: WorldDataStore;
+  private readonly columns = new Map<string, CachedColumn>();
 
   constructor(store: WorldDataStore) {
     this.store = store;
@@ -42,10 +62,64 @@ export class WorldQueryService {
     return this.store.writeVoxelTransaction(writes);
   }
 
-  getSurfaceHeight(wx: number, wz: number): { status: 'available' | 'out-of-bounds'; surfaceY: number | null } {
-    const col = this.store.sampleColumn(wx, wz);
+  /** Returns voxel elevation; terrain excludes vegetation and building materials. */
+  getSurfaceHeight(wx: number, wz: number, kind: SurfaceKind = 'terrain'): {
+    status: 'available' | 'out-of-bounds'; surfaceY: number | null;
+  } {
+    if (kind === 'generated-terrain') {
+      const info = this.store.sampleColumn(wx, wz);
+      return info
+        ? { status: 'available', surfaceY: info.surfaceY }
+        : { status: 'out-of-bounds', surfaceY: null };
+    }
+    const col = this.getColumn(wx, wz);
     if (!col) return { status: 'out-of-bounds', surfaceY: null };
-    return { status: 'available', surfaceY: col.surfaceY };
+    const fields = {
+      'generated-terrain': 'generatedTerrainY', terrain: 'terrainY',
+      'highest-solid': 'highestSolidY', roof: 'roofY', water: 'waterY',
+    } as const;
+    return { status: 'available', surfaceY: col.surfaces[fields[kind]] };
+  }
+
+  getColumnSurfaces(wx: number, wz: number): {
+    status: 'available' | 'out-of-bounds'; surfaces: ColumnSurfaces | null;
+  } {
+    const col = this.getColumn(wx, wz);
+    return col
+      ? { status: 'available', surfaces: { ...col.surfaces } }
+      : { status: 'out-of-bounds', surfaces: null };
+  }
+
+  /** Standing feet elevations for all floors, including caves and buildings. */
+  getWalkableSurfaces(wx: number, wz: number, options: {
+    minY?: number; maxY?: number; bodyHeight?: number;
+  } = {}): { status: 'available' | 'out-of-bounds'; feetY: number[] } {
+    const bodyHeight = options.bodyHeight ?? 2;
+    if (!Number.isInteger(bodyHeight) || bodyHeight < 1) {
+      throw new Error('Walkable surface bodyHeight must be a positive integer.');
+    }
+    const col = this.getColumn(wx, wz);
+    if (!col) return { status: 'out-of-bounds', feetY: [] };
+    let feetY = col.walkable.get(bodyHeight);
+    if (!feetY) {
+      feetY = [];
+      for (let y = 1; y + bodyHeight <= col.voxels.length; y++) {
+        if (!this.store.voxelRegistry.isCollidable(col.voxels[y - 1])) continue;
+        let clear = true;
+        for (let dy = 0; dy < bodyHeight; dy++) {
+          if (!this.isClearForWalking(col.voxels[y + dy])) {
+            clear = false;
+            break;
+          }
+        }
+        if (clear) feetY.push(y);
+      }
+      col.walkable.set(bodyHeight, feetY);
+    }
+    return {
+      status: 'available',
+      feetY: feetY.filter((y) => y >= (options.minY ?? 0) && y <= (options.maxY ?? Infinity)),
+    };
   }
 
   getBiome(wx: number, wz: number): {
@@ -73,7 +147,7 @@ export class WorldQueryService {
     }
     return {
       status: res.status,
-      occupied: defaultVoxelRegistry.isCollidable(res.voxelId),
+      occupied: this.store.voxelRegistry.isCollidable(res.voxelId),
     };
   }
 
@@ -86,9 +160,9 @@ export class WorldQueryService {
       return { status: feet.voxelId === null ? feet.status : head.status, walkable: false };
     }
 
-    const solidFloor = defaultVoxelRegistry.isCollidable(floor.voxelId) && floor.voxelId !== VoxelId.Lava;
-    const clearBody = !defaultVoxelRegistry.isCollidable(feet.voxelId) && feet.voxelId !== VoxelId.Lava;
-    const clearHead = !defaultVoxelRegistry.isCollidable(head.voxelId) && head.voxelId !== VoxelId.Lava;
+    const solidFloor = this.store.voxelRegistry.isCollidable(floor.voxelId);
+    const clearBody = this.isClearForWalking(feet.voxelId);
+    const clearHead = this.isClearForWalking(head.voxelId);
 
     return {
       status: floor.status,
@@ -122,8 +196,8 @@ export class WorldQueryService {
           }
           if (res.source === 'edit') editedCount++;
           if (res.voxelId === VoxelId.Air) airCount++;
-          else if (defaultVoxelRegistry.isLiquid(res.voxelId)) liquidCount++;
-          else if (defaultVoxelRegistry.isCollidable(res.voxelId)) solidCount++;
+          else if (this.store.voxelRegistry.isLiquid(res.voxelId)) liquidCount++;
+          else if (this.store.voxelRegistry.isCollidable(res.voxelId)) solidCount++;
         }
       }
     }
@@ -136,5 +210,51 @@ export class WorldQueryService {
       editedCount,
       outOfBoundsCount,
     };
+  }
+
+  private isClearForWalking(id: number): boolean {
+    const def = this.store.voxelRegistry.get(id);
+    return Boolean(def && def.collision === 'none' && !def.liquid);
+  }
+
+  private getColumn(wx: number, wz: number): CachedColumn | null {
+    const x = Math.floor(wx), z = Math.floor(wz);
+    const info = this.store.sampleColumn(x, z);
+    if (!info) return null;
+    const key = `${x},${z}`;
+    const generator = this.store.getGenerator();
+    const editRevision = this.store.editStore.getColumnRevision(x, z);
+    const materialRevision = this.store.voxelRegistry.getRevision();
+    const cached = this.columns.get(key);
+    if (cached && cached.generator === generator && cached.editRevision === editRevision &&
+      cached.materialRevision === materialRevision) {
+      this.columns.delete(key);
+      this.columns.set(key, cached);
+      return cached;
+    }
+
+    const voxels = new Uint16Array(this.store.getConfig().worldHeight);
+    const surfaces: ColumnSurfaces = {
+      generatedTerrainY: info.surfaceY, terrainY: null, highestSolidY: null, roofY: null, waterY: null,
+    };
+    const registry = this.store.voxelRegistry;
+    const waterId = registry.resolveNamespacedId('standard:water');
+    for (let y = 0; y < voxels.length; y++) {
+      const id = this.store.readVoxel(x, y, z).voxelId ?? VoxelId.Air;
+      voxels[y] = id;
+      const def = registry.get(id);
+      if (id === waterId && def?.liquid) surfaces.waterY = y;
+      if (def?.collision !== 'solid') continue;
+      surfaces.highestSolidY = y;
+      if (def.category === 'building') surfaces.roofY = y;
+      else if (def.category !== 'vegetation') surfaces.terrainY = y;
+    }
+    const column: CachedColumn = {
+      generator, editRevision, materialRevision, voxels, surfaces, walkable: new Map(),
+    };
+    if (this.columns.size >= 2048) this.columns.delete(this.columns.keys().next().value!);
+    this.columns.delete(key);
+    this.columns.set(key, column);
+    return column;
   }
 }

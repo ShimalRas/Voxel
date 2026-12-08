@@ -18,6 +18,16 @@ export type VegetationKind =
 const CELL_SIZE = 7;
 const MAX_CANOPY_RADIUS = 3;
 const MAX_TREE_HEIGHT = 11;
+const MAX_CACHED_COLUMNS = 4096;
+type Placement = { voxelId: number; onlyAir: boolean };
+type PlaceVoxel = (wx: number, wy: number, wz: number, voxelId: number, onlyAir?: boolean) => void;
+
+function canReplace(previous: number, next: number, onlyAir = false): boolean {
+  return previous === VoxelId.Air || (!onlyAir && (
+    previous === VoxelId.Wildflower || next === VoxelId.Wood ||
+    next === VoxelId.PineWood || next === VoxelId.BirchWood
+  ));
+}
 
 export interface ColumnSampler {
   getSurfaceInfo(wx: number, wz: number): {
@@ -34,30 +44,80 @@ export interface ColumnSampler {
  */
 export class VegetationGenerator {
   private readonly seedInt: number;
+  private readonly columns = new Map<string, Map<number, Placement[]>>();
+  private cachedConfig: WorldConfig | null = null;
+  private cachedSampler: ColumnSampler | null = null;
 
   constructor(seed: string) {
     this.seedInt = hashSeed(`${seed}:vegetation`);
   }
 
+  /** Samples only intersecting vegetation cells; caches sparse stamp operations per column. */
+  sampleVoxel(
+    wx: number, wy: number, wz: number, baseVoxel: number,
+    config: WorldConfig, sampler: ColumnSampler,
+  ): number {
+    if (config.vegetationDensity <= 0.01 || wy <= config.seaLevel) return baseVoxel;
+    if (this.cachedConfig !== config || this.cachedSampler !== sampler) {
+      this.columns.clear();
+      this.cachedConfig = config;
+      this.cachedSampler = sampler;
+    }
+    const key = wx + ',' + wz;
+    let column = this.columns.get(key);
+    if (!column) {
+      column = new Map();
+      const stamps = column;
+      this.populateRegion(wx, 0, wz, wx, config.worldHeight - 1, wz, config, sampler,
+        (x, y, z, voxelId, onlyAir = false) => {
+          if (x !== wx || z !== wz || y < 0 || y >= config.worldHeight) return;
+          const placements = stamps.get(y) ?? [];
+          placements.push({ voxelId, onlyAir });
+          stamps.set(y, placements);
+        });
+      if (this.columns.size >= MAX_CACHED_COLUMNS) {
+        this.columns.delete(this.columns.keys().next().value!);
+      }
+    } else {
+      this.columns.delete(key);
+    }
+    this.columns.set(key, column);
+    let voxel = baseVoxel;
+    for (const placement of column.get(wy) ?? []) {
+      if (canReplace(voxel, placement.voxelId, placement.onlyAir)) voxel = placement.voxelId;
+    }
+    return voxel;
+  }
+
   populateChunk(
-    cx: number,
-    cy: number,
-    cz: number,
-    chunkSize: number,
-    data: Uint16Array,
-    config: WorldConfig,
-    sampler: ColumnSampler,
+    cx: number, cy: number, cz: number, chunkSize: number, data: Uint16Array,
+    config: WorldConfig, sampler: ColumnSampler,
   ): void {
-    if (config.vegetationDensity <= 0.01) return;
-
     const minWx = cx * chunkSize;
-    const maxWx = minWx + chunkSize - 1;
     const minWy = cy * chunkSize;
-    const maxWy = minWy + chunkSize - 1;
     const minWz = cz * chunkSize;
-    const maxWz = minWz + chunkSize - 1;
+    this.populateRegion(minWx, minWy, minWz,
+      minWx + chunkSize - 1, minWy + chunkSize - 1, minWz + chunkSize - 1,
+      config, sampler, (wx, wy, wz, voxelId, onlyAir = false) => {
+        const lx = wx - minWx, ly = wy - minWy, lz = wz - minWz;
+        if (lx < 0 || lx >= chunkSize || ly < 0 || ly >= chunkSize || lz < 0 || lz >= chunkSize) return;
+        if (wy < 0 || wy >= config.worldHeight) return;
+        if (config.boundaryType === 'void' && (
+          wx < -Math.floor(config.worldWidth / 2) || wx >= Math.ceil(config.worldWidth / 2) ||
+          wz < -Math.floor(config.worldLength / 2) || wz >= Math.ceil(config.worldLength / 2)
+        )) return;
+        const index = localToIndex(lx, ly, lz, chunkSize);
+        if (canReplace(data[index], voxelId, onlyAir)) data[index] = voxelId;
+      });
+  }
 
-    if (maxWy <= config.seaLevel) return;
+  /** Both point and chunk evaluation use this ordering and the same shape stamps. */
+  private populateRegion(
+    minWx: number, minWy: number, minWz: number,
+    maxWx: number, maxWy: number, maxWz: number,
+    config: WorldConfig, sampler: ColumnSampler, place: PlaceVoxel,
+  ): void {
+    if (config.vegetationDensity <= 0.01 || maxWy <= config.seaLevel) return;
 
     const minCellX = Math.floor((minWx - MAX_CANOPY_RADIUS) / CELL_SIZE);
     const maxCellX = Math.floor((maxWx + MAX_CANOPY_RADIUS) / CELL_SIZE);
@@ -137,21 +197,15 @@ export class VegetationGenerator {
           surfaceY + 1,
           anchorWz,
           variantRoll,
-          minWx,
-          minWy,
-          minWz,
-          chunkSize,
-          data,
+          place,
         );
       }
     }
 
     // Lightweight deterministic meadow wildflowers across grass columns
     if (config.vegetationDensity > 0.15) {
-      for (let lz = 0; lz < chunkSize; lz++) {
-        const wz = minWz + lz;
-        for (let lx = 0; lx < chunkSize; lx++) {
-          const wx = minWx + lx;
+      for (let wz = minWz; wz <= maxWz; wz++) {
+        for (let wx = minWx; wx <= maxWx; wx++) {
           const fRoll = hash2D(this.seedInt ^ 0x517cc1b7, wx, wz);
           if (fRoll > 0.045 * config.vegetationDensity) continue;
 
@@ -164,43 +218,11 @@ export class VegetationGenerator {
           ) {
             continue;
           }
-          const ly = col.surfaceY + 1 - minWy;
-          if (ly < 0 || ly >= chunkSize) continue;
-          const idx = localToIndex(lx, ly, lz, chunkSize);
-          if (data[idx] === VoxelId.Air) {
-            data[idx] = VoxelId.Wildflower;
-          }
+          const wy = col.surfaceY + 1;
+          if (wy < minWy || wy > maxWy) continue;
+          place(wx, wy, wz, VoxelId.Wildflower, true);
         }
       }
-    }
-  }
-
-  private setIfInChunk(
-    wx: number,
-    wy: number,
-    wz: number,
-    voxelId: number,
-    minWx: number,
-    minWy: number,
-    minWz: number,
-    chunkSize: number,
-    data: Uint16Array,
-  ): void {
-    const lx = wx - minWx;
-    const ly = wy - minWy;
-    const lz = wz - minWz;
-    if (lx < 0 || lx >= chunkSize || ly < 0 || ly >= chunkSize || lz < 0 || lz >= chunkSize) {
-      return;
-    }
-    const idx = localToIndex(lx, ly, lz, chunkSize);
-    if (
-      data[idx] === VoxelId.Air ||
-      data[idx] === VoxelId.Wildflower ||
-      voxelId === VoxelId.Wood ||
-      voxelId === VoxelId.PineWood ||
-      voxelId === VoxelId.BirchWood
-    ) {
-      data[idx] = voxelId;
     }
   }
 
@@ -210,36 +232,32 @@ export class VegetationGenerator {
     baseY: number,
     az: number,
     variant: number,
-    minWx: number,
-    minWy: number,
-    minWz: number,
-    chunkSize: number,
-    data: Uint16Array,
+    place: PlaceVoxel,
   ): void {
     switch (kind) {
       case 'wildflower': {
-        this.setIfInChunk(ax, baseY, az, VoxelId.Wildflower, minWx, minWy, minWz, chunkSize, data);
+        place(ax, baseY, az, VoxelId.Wildflower);
         break;
       }
       case 'cactus': {
         const h = 2 + Math.floor(variant * 3);
         for (let dy = 0; dy < h; dy++) {
-          this.setIfInChunk(ax, baseY + dy, az, VoxelId.Cactus, minWx, minWy, minWz, chunkSize, data);
+          place(ax, baseY + dy, az, VoxelId.Cactus);
         }
         if (h >= 3 && variant > 0.45) {
-          this.setIfInChunk(ax + 1, baseY + 1, az, VoxelId.Cactus, minWx, minWy, minWz, chunkSize, data);
-          this.setIfInChunk(ax + 1, baseY + 2, az, VoxelId.Cactus, minWx, minWy, minWz, chunkSize, data);
+          place(ax + 1, baseY + 1, az, VoxelId.Cactus);
+          place(ax + 1, baseY + 2, az, VoxelId.Cactus);
         }
         break;
       }
       case 'bush': {
-        this.setIfInChunk(ax, baseY, az, VoxelId.Wood, minWx, minWy, minWz, chunkSize, data);
+        place(ax, baseY, az, VoxelId.Wood);
         for (let dx = -1; dx <= 1; dx++) {
           for (let dz = -1; dz <= 1; dz++) {
             for (let dy = 0; dy <= 1; dy++) {
               if (dy === 1 && Math.abs(dx) + Math.abs(dz) > 1) continue;
               if (dx === 0 && dy === 0 && dz === 0) continue;
-              this.setIfInChunk(ax + dx, baseY + dy, az + dz, VoxelId.Leaves, minWx, minWy, minWz, chunkSize, data);
+              place(ax + dx, baseY + dy, az + dz, VoxelId.Leaves);
             }
           }
         }
@@ -248,7 +266,7 @@ export class VegetationGenerator {
       case 'pine': {
         const trunkH = 4 + Math.floor(variant * 3);
         for (let dy = 0; dy < trunkH; dy++) {
-          this.setIfInChunk(ax, baseY + dy, az, VoxelId.PineWood, minWx, minWy, minWz, chunkSize, data);
+          place(ax, baseY + dy, az, VoxelId.PineWood);
         }
         const layers = [
           { dy: 2, r: 2 },
@@ -263,7 +281,7 @@ export class VegetationGenerator {
             for (let dz = -layer.r; dz <= layer.r; dz++) {
               if (Math.abs(dx) + Math.abs(dz) > layer.r + 1) continue;
               if (dx === 0 && dz === 0 && ly < baseY + trunkH) continue;
-              this.setIfInChunk(ax + dx, ly, az + dz, VoxelId.PineLeaves, minWx, minWy, minWz, chunkSize, data);
+              place(ax + dx, ly, az + dz, VoxelId.PineLeaves);
             }
           }
         }
@@ -272,7 +290,7 @@ export class VegetationGenerator {
       case 'tropical': {
         const trunkH = 5 + Math.floor(variant * 4);
         for (let dy = 0; dy < trunkH; dy++) {
-          this.setIfInChunk(ax, baseY + dy, az, VoxelId.Wood, minWx, minWy, minWz, chunkSize, data);
+          place(ax, baseY + dy, az, VoxelId.Wood);
         }
         for (let dy = trunkH - 1; dy <= trunkH + 1; dy++) {
           const r = dy === trunkH + 1 ? 2 : 3;
@@ -281,7 +299,7 @@ export class VegetationGenerator {
               const distSq = dx * dx + dz * dz;
               if (distSq > r * r + 1) continue;
               if (dx === 0 && dz === 0 && dy < trunkH) continue;
-              this.setIfInChunk(ax + dx, baseY + dy, az + dz, VoxelId.Leaves, minWx, minWy, minWz, chunkSize, data);
+              place(ax + dx, baseY + dy, az + dz, VoxelId.Leaves);
             }
           }
         }
@@ -292,7 +310,7 @@ export class VegetationGenerator {
         const trunkH = 4 + Math.floor(variant * 2);
         const leafVoxel = kind === 'blossom' ? VoxelId.BlossomLeaves : VoxelId.Leaves;
         for (let dy = 0; dy < trunkH; dy++) {
-          this.setIfInChunk(ax, baseY + dy, az, VoxelId.BirchWood, minWx, minWy, minWz, chunkSize, data);
+          place(ax, baseY + dy, az, VoxelId.BirchWood);
         }
         const crownBase = baseY + trunkH - 1;
         for (let dy = 0; dy <= 2; dy++) {
@@ -301,7 +319,7 @@ export class VegetationGenerator {
             for (let dz = -r; dz <= r; dz++) {
               if (Math.abs(dx) === r && Math.abs(dz) === r && dy !== 1) continue;
               if (dx === 0 && dz === 0 && dy === 0) continue;
-              this.setIfInChunk(ax + dx, crownBase + dy, az + dz, leafVoxel, minWx, minWy, minWz, chunkSize, data);
+              place(ax + dx, crownBase + dy, az + dz, leafVoxel);
             }
           }
         }
@@ -311,7 +329,7 @@ export class VegetationGenerator {
       default: {
         const trunkH = 3 + Math.floor(variant * 2);
         for (let dy = 0; dy < trunkH; dy++) {
-          this.setIfInChunk(ax, baseY + dy, az, VoxelId.Wood, minWx, minWy, minWz, chunkSize, data);
+          place(ax, baseY + dy, az, VoxelId.Wood);
         }
         const crownBase = baseY + trunkH - 1;
         for (let dy = 0; dy <= 2; dy++) {
@@ -320,7 +338,7 @@ export class VegetationGenerator {
             for (let dz = -r; dz <= r; dz++) {
               if (Math.abs(dx) === r && Math.abs(dz) === r && dy !== 1) continue;
               if (dx === 0 && dz === 0 && dy === 0) continue;
-              this.setIfInChunk(ax + dx, crownBase + dy, az + dz, VoxelId.Leaves, minWx, minWy, minWz, chunkSize, data);
+              place(ax + dx, crownBase + dy, az + dz, VoxelId.Leaves);
             }
           }
         }

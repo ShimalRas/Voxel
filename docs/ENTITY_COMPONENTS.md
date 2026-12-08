@@ -2,8 +2,8 @@
 
 ## Architecture
 
-- **`EntitySpatialIndex`** ([EntitySpatialIndex.ts](file:///c:/Users/shima/Videos/Voxel/src/engine/entities/EntitySpatialIndex.ts)): Cell-bucketed 2D spatial hash (`cellSize = 8` voxels default) tracking entity `(x, y, z)` coordinates for fast `queryRadius`, `queryBox`, and `findNearest` lookups without O(N) full-registry scans.
-- **`EntityWorld`** ([EntityWorld.ts](file:///c:/Users/shima/Videos/Voxel/src/engine/entities/EntityWorld.ts)): Manages stable entity IDs, typed component stores, component membership queries, `EntitySpatialIndex` updates, and `EngineEventBus` lifecycle emissions (`entity.created`, `entity.removed`, `entity.moved`).
+- **`EntitySpatialIndex`** ([EntitySpatialIndex.ts](../src/engine/entities/EntitySpatialIndex.ts)): Cell-bucketed 2D spatial hash (`cellSize = 8` voxels default) tracking entity `(x, y, z)` coordinates for fast `queryRadius`, `queryBox`, and `findNearest` lookups without O(N) full-registry scans.
+- **`EntityWorld`** ([EntityWorld.ts](../src/engine/entities/EntityWorld.ts)): Manages stable entity IDs, typed component stores, component membership queries, `EntitySpatialIndex` updates, and `EngineEventBus` lifecycle emissions (`entity.created`, `entity.removed`, `entity.moved`).
 
 ---
 

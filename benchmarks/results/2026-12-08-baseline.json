@@ -1,0 +1,112 @@
+{
+  "timestamp": "2026-12-08T13:06:37.297Z",
+  "engineVersion": "0.3.0",
+  "environment": {
+    "node": "v26.14.0",
+    "platform": "win32",
+    "arch": "x64"
+  },
+  "hardware": {
+    "cpu": "Intel(R) Core(TM) 5 210H",
+    "logicalCpus": 12,
+    "memoryBytes": 16870146048
+  },
+  "config": {
+    "worldName": "Aethelgard Prime",
+    "seed": "v031-world-query-benchmark",
+    "preset": "medium",
+    "worldWidth": 128,
+    "worldLength": 128,
+    "worldHeight": 96,
+    "voxelSize": 1,
+    "chunkSize": 32,
+    "boundaryType": "ocean",
+    "generationType": "continents",
+    "generatorVersion": "1.0.0",
+    "baseElevation": 38,
+    "seaLevel": 34,
+    "continentalScale": 360,
+    "terrainFrequency": 0.0085,
+    "terrainRoughness": 0.52,
+    "mountainIntensity": 0.72,
+    "mountainFrequency": 0.0042,
+    "hillDensity": 0.58,
+    "valleyIntensity": 0.38,
+    "oceanCoverage": 0.42,
+    "islandFalloff": 0.65,
+    "noiseOctaves": 5,
+    "noisePersistence": 0.5,
+    "noiseLacunarity": 2.05,
+    "globalTemperature": 0.54,
+    "globalHumidity": 0.55,
+    "biomeDiversity": 0.75,
+    "vegetationDensity": 0.9,
+    "treeDensity": 0.9,
+    "caveFrequency": 0.032,
+    "caveDensity": 0.28,
+    "geologicalResourceDensity": 0.5,
+    "renderDistance": 4,
+    "chunkGenerationBudget": 4,
+    "maxLoadedChunks": 640,
+    "workerCount": 1,
+    "shadowQuality": "medium",
+    "aoQuality": "high",
+    "maxPixelRatio": 2
+  },
+  "plugins": [],
+  "entityCount": 0,
+  "warmupSamples": 3,
+  "measurements": [
+    {
+      "name": "generate-four-chunks",
+      "samples": 20,
+      "operationsPerSample": 4,
+      "meanMs": 21.064329999999984,
+      "medianMs": 20.90390000000002,
+      "p95Ms": 27.795499999999947,
+      "p99Ms": 29.610799999999927
+    },
+    {
+      "name": "procedural-voxel-queries",
+      "samples": 20,
+      "operationsPerSample": 4096,
+      "meanMs": 5.5588449999999625,
+      "medianMs": 5.501099999999838,
+      "p95Ms": 7.814599999999928,
+      "p99Ms": 8.910800000000108
+    },
+    {
+      "name": "surface-queries-cached",
+      "samples": 20,
+      "operationsPerSample": 1024,
+      "meanMs": 1.1771150000000035,
+      "medianMs": 1.052599999999984,
+      "p95Ms": 1.9290999999998348,
+      "p99Ms": 2.1164000000001124
+    },
+    {
+      "name": "surface-query-after-edit",
+      "samples": 20,
+      "operationsPerSample": 64,
+      "meanMs": 0.21599500000000943,
+      "medianMs": 0.1856000000000222,
+      "p95Ms": 0.5212999999998829,
+      "p99Ms": 0.5621000000001004
+    }
+  ],
+  "memory": {
+    "rss": 102002688,
+    "heapTotal": 37171200,
+    "heapUsed": 24231096,
+    "external": 7104539,
+    "arrayBuffers": 905801
+  },
+  "checksum": 1264977,
+  "chunkHashes": {
+    "-1,1,-1": "3a8e081fd3fd03a90bc2ce59290673b848b7f6a5abe8b817738e468d136a90e3",
+    "0,1,0": "29fa115ed5d8c4e5927798cfa4be6497b26a16f2c58cd27edf746973428cc66d",
+    "0,0,0": "ef61f035d99a617f7eec19aac8db69d4efef1b5d951238755be89061627f0e3e",
+    "1,2,1": "de2f256064a0af797747c2b97505dc0b9f3df0de4f489eac731c23ae9ca9cc31"
+  },
+  "limitations": "Node + Vite SSR; sequential local generation; no browser/GPU/worker timing; warm caches except edit invalidation; 20 samples make P99 the maximum. Timings are reports, not CI thresholds."
+}

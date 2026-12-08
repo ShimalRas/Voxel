@@ -8,6 +8,7 @@ import {
   worldToLocalCoord,
 } from '../coordinates/Coordinates';
 import { WorldGenerator, type ColumnDiagnosticInfo } from '../generation/WorldGenerator';
+import { defaultVoxelRegistry, type VoxelRegistry } from '../voxels/VoxelRegistry';
 import { VoxelEditStore } from './VoxelEditStore';
 
 export type VoxelReadStatus = 'available' | 'procedural' | 'pending' | 'out-of-bounds';
@@ -57,6 +58,7 @@ export class WorldDataStore {
     config: WorldConfig,
     editStore: VoxelEditStore = new VoxelEditStore(),
     chunkDataStore: ChunkDataStore | null = null,
+    readonly voxelRegistry: VoxelRegistry = defaultVoxelRegistry,
   ) {
     this.config = structuredClone(config);
     this.bounds = getWorldBounds(this.config);
@@ -148,7 +150,7 @@ export class WorldDataStore {
     const ix = Math.floor(wx);
     const iy = Math.floor(wy);
     const iz = Math.floor(wz);
-    if (!isWithinWorldBounds(ix, iy, iz, this.bounds)) {
+    if (!this.isValidMaterial(voxelId) || !isWithinWorldBounds(ix, iy, iz, this.bounds)) {
       return null;
     }
 
@@ -201,6 +203,9 @@ export class WorldDataStore {
    */
   writeVoxelTransaction(writes: ReadonlyArray<VoxelWriteOp>): VoxelTransactionResult {
     for (const w of writes) {
+      if (!this.isValidMaterial(w.voxelId)) {
+        return { committed: false, reason: `Invalid material ID: ${w.voxelId}`, appliedCount: 0, deltas: [] };
+      }
       const ix = Math.floor(w.wx);
       const iy = Math.floor(w.wy);
       const iz = Math.floor(w.wz);
@@ -230,9 +235,14 @@ export class WorldDataStore {
   sampleColumn(wx: number, wz: number): ColumnDiagnosticInfo | null {
     const ix = Math.floor(wx);
     const iz = Math.floor(wz);
-    if (ix < this.bounds.minX || ix > this.bounds.maxX || iz < this.bounds.minZ || iz > this.bounds.maxZ) {
+    if (!Number.isFinite(ix) || !Number.isFinite(iz) ||
+      ix < this.bounds.minX || ix > this.bounds.maxX || iz < this.bounds.minZ || iz > this.bounds.maxZ) {
       return null;
     }
     return this.generator.sampleColumnInfo(ix, iz);
+  }
+
+  private isValidMaterial(voxelId: number): boolean {
+    return Number.isInteger(voxelId) && voxelId >= 0 && voxelId <= 65535 && Boolean(this.voxelRegistry.get(voxelId));
   }
 }

@@ -98,7 +98,7 @@ export class EngineRuntime {
     this.voxelRegistry = options.voxelRegistry ?? defaultVoxelRegistry;
 
     this.entities = new EntityWorld(options.spatialCellSize ?? 8, this.events);
-    this.worldData = new WorldDataStore(this.config, this.editStore);
+    this.worldData = new WorldDataStore(this.config, this.editStore, null, this.voxelRegistry);
     this.worldQuery = new WorldQueryService(this.worldData);
     this.workerPool = new WorkerPool(this.config.workerCount);
 

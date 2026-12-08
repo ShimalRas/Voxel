@@ -2,7 +2,7 @@
 
 ## Execution Phases (`SystemScheduler`)
 
-[SystemScheduler.ts](file:///c:/Users/shima/Videos/Voxel/src/engine/core/SystemScheduler.ts) executes enabled systems strictly in deterministic phase order:
+[SystemScheduler.ts](../src/engine/core/SystemScheduler.ts) executes enabled systems strictly in deterministic phase order:
 
 1. `input`
 2. `decisions`
@@ -20,7 +20,7 @@ Within each phase, systems are sorted topologically by declared `dependencies` (
 
 ## Engine Event Bus (`EngineEventBus`)
 
-[EventBus.ts](file:///c:/Users/shima/Videos/Voxel/src/engine/core/EventBus.ts) provides strongly-typed core engine lifecycle events plus namespaced plugin events (`onCustom` / `emitCustom`):
+[EventBus.ts](../src/engine/core/EventBus.ts) provides strongly-typed core engine lifecycle events plus namespaced plugin events (`onCustom` / `emitCustom`):
 
 - `world.created`, `world.loaded`, `world.disposed`
 - `voxel.changed`

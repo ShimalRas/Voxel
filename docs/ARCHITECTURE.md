@@ -1,4 +1,6 @@
-# Voxel Engine v0.3 — Modular Engine Architecture
+# Voxel Engine architecture
+
+Current status: **v0.3.1 stabilization in progress**. The layer graph below is a target and a baseline inventory, not proof of full dependency separation. Fantasy still uses `VoxelEngine`; Terrain/headless use `EngineRuntime`. Both now share the world-data implementation. Read [boundaries and exceptions](ENGINE_BOUNDARIES.md), [migration strategy](RUNTIME_MIGRATION.md) and [authoritative query semantics](AUTHORITATIVE_QUERIES.md).
 
 ## 1. Architectural Overview (12 Logical Layers)
 

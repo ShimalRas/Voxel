@@ -1,4 +1,31 @@
-# Voxel World Engine — Comprehensive Engine Audit (Phase A)
+# Voxel Engine audit
+
+## Current inspection — 2026-12-08, v0.3.1 increment
+
+The active project initially matched the clean nested Git checkout at commit `8722e75` (`origin: ShimalRas/Voxel`). Git is available through GitHub Desktop's bundled executable, although absent from PATH. No AGENTS.md files were found. Existing source changes were not overwritten.
+
+Verified baseline: **72 tests / 19 files**, strict typecheck, and production build passed. Current verification: **86 tests / 21 files** and production build passed. The bundle-size warning already existed. Local checks used installed Node v26.14.0, TypeScript 5.9.3, Vitest 3.2.7 and Vite 7.3.8. See [testing](TESTING.md) and [benchmarks](BENCHMARKS.md).
+
+Inspected runtime ownership and UI entry points; world/chunk/worker services; procedural stages and vegetation stamps; entity/component/spatial ownership and behavior scans; civilization/navigation; persistence/migration and plugins; clock/scheduler; renderer lifecycle; existing tests and documentation. Baseline inventory remains 36 materials, 16 species, 17 divine powers, eight pack plugins, six archetypes, 14 biomes and a 120-active-entity cap.
+
+| Directive issue | Current evidence | Status after this increment |
+| --- | --- | --- |
+| Duplicate orchestration | Fantasy viewport creates `VoxelEngine`; Terrain/headless create `EngineRuntime` | Confirmed; Fantasy now shares `WorldDataStore`, full runtime ownership migration pending |
+| Procedural vegetation mismatch | Point sampling omitted Stage H | Fixed and tested using shared stamp evaluation; representative old chunk hashes retained |
+| Procedural-only surface query | Original `getSurfaceHeight` returned `sampleColumn.surfaceY` | Fixed with explicit current/generated terrain, solids, roofs, water and walkable floors |
+| Spatial integration | Behavior scans remain; Transform removal leaves index data; wildlife sync lacks despawn reconciliation | Confirmed; pending |
+| Persistence split | GUI calls v2 export/IndexedDB APIs; runtime uses v3; generic ECS components are absent from runtime saves | Confirmed; migration pending; existing v1/v2/v3 unit tests pass |
+| Time consistency | Wildlife context supplies `0.4`; daylight increments independently from calendar | Confirmed; pending |
+| Global registry use | Query, fluid, behavior, worker and save validation paths | Query/write validation fixed; remaining paths and namespace remapping pending |
+| Scheduler correctness | `budgetMs` unused; missing/cross-phase dependencies ignored; per-system remainder reset; runtime copies requested to effective speed | Confirmed; pending |
+| Navigation | Open Map is scanned for lowest score; 2D keys; path arrays carry no outcome/revision | Confirmed; progressive replacement pending |
+| Resource lifecycle | Worker cancellation/disposal and geometry caches have tests | Existing tests pass; actual browser/GPU/memory stress remains unverified |
+
+The roadmap's earlier claim of a completed single-runtime release gate was inaccurate. [Migration design](RUNTIME_MIGRATION.md), [boundaries](ENGINE_BOUNDARIES.md), [known issues](KNOWN_ISSUES.md) and [parity gates](FEATURE_PARITY.md) supersede that claim. This is a coherent verified foundation increment, not a completed v0.3.1 release.
+
+## Historical Phase A audit (superseded baseline)
+
+The following is retained as history. Its counts, severities and unresolved statuses describe an earlier implementation and must not be treated as the current audit above.
 
 **Audit Date:** 2026-12-08  
 **Verified Baseline:**

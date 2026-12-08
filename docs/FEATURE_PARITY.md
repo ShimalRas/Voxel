@@ -1,7 +1,26 @@
-# Feature Parity Tracker (v0.2.1 → v0.3.0)
+# Feature parity tracker
+
+## v0.3.1 release gate — open
+
+| Area | Verification in this increment | Remaining gate |
+| --- | --- | --- |
+| Generation/materials | Existing tests plus exhaustive point/chunk comparisons; representative chunk hashes unchanged | Real browser workers and renderer seam comparison |
+| Authoritative terrain | Current/generated terrain, solids, water, roofs, multiple floors, edits, undo/redo and reset tested | Multi-capability navigation and blueprint roof semantics |
+| Fantasy integration | Facade shares world data; strict typecheck/build and original simulation tests pass | Real browser gameplay/controls and single runtime ownership |
+| Terrain/headless | Existing runtime and headless integration suites pass | Full browser smoke and real graphical/headless save interchange |
+| Persistence | Original migration/round-trip/unknown-plugin tests pass; save formats unchanged | Migrate GUI to v3 and persist generic components/material remapping |
+| Entities/AI/construction/magic/physics | Original automated suites pass; no features intentionally removed | Shared ownership, spatial integration, time consistency and long-running scenarios |
+| Rendering/lifecycle | Production build and existing geometry/worker regression tests pass | GPU/memory stress, visibility, regeneration, unload and save/load browser checks |
+| CI/benchmarks | Workflow and local JSON reports added | Remote CI not executed |
+
+**Current verification:** 86 passing tests in 21 files; production build includes passing strict typechecking. Actual browser verification is pending because the browser connection was unavailable and auto-review rejected an unrelated signed-in Edge window. A build or NullRender test is not graphical parity.
+
+## Archived v0.2.1 → v0.3.0 tracker
+
+The following preservation inventory records earlier claims. Labels such as "Upgraded" and "Preserved" do not establish the open migration gates above.
 
 **Baseline Verified:** `62 tests passed across 15 files` (`npm run test`), `tsc --noEmit` (`0` errors), `vite build` clean.  
-**Version Control Note:** `git` is not installed on this workstation (`.git` absent), so milestone snapshots are recorded explicitly in [FEATURE_PARITY.md](file:///c:/Users/shima/Videos/Voxel/docs/FEATURE_PARITY.md) and [PROGRESS.md](file:///c:/Users/shima/Videos/Voxel/docs/PROGRESS.md).
+**Historical version-control note:** The outer project folder has no `.git`. An identical nested checkout exists at `Voxel/`; GitHub Desktop provides Git, although it is absent from PATH. No commit, push or release was made by this increment.
 
 ---
 

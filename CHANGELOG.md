@@ -2,6 +2,14 @@
 
 All notable changes to the **Voxel World Engine** are documented in this file.
 
+## Unreleased — v0.3.1 foundation increment
+
+- Fixed procedural voxel queries omitting vegetation; shared terrain/shape evaluation, bounded caches and consistent hydrology precision. Preserved representative generated chunk hashes.
+- Added current/generated terrain, solid, roof-material, water and multi-floor walkable queries with column invalidation for edits, undo/redo, simulation, registry changes and reset.
+- Applied the active registry to world queries and validated transaction material IDs before mutation.
+- Began Fantasy migration by attaching its chunk manager to authoritative world data and querying unloaded simulation terrain. Simulation ownership and graphical v3 persistence migration remain pending.
+- Added CI, reproducible report-only benchmarks, 14 regression tests and updated engineering documentation. Current local suite: 86 tests in 21 files; strict typecheck/build pass. Real browser parity remains unverified.
+
 ## [0.3.0] - 2026-12-08 — Reusable Modular Engine Architecture
 
 ### Added
