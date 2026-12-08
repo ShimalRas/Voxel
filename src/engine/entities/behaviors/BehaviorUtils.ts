@@ -16,6 +16,8 @@ export interface EntityEnvironment {
   getSeaLevel(): number;
   getTimeOfDay(): number;
   getAllEntities(): ReadonlyArray<WorldEntity>;
+  queryEntities?(x: number, z: number, radius: number): ReadonlyArray<WorldEntity>;
+  onEntityUpdated?(entity: WorldEntity): void;
   nextRandom(): number;
   factionManager?: FactionManager;
   settlementManager?: SettlementManager;
@@ -370,7 +372,7 @@ export function findNearestEntity(
   let best: WorldEntity | null = null;
   let bestDistSq = maxRange * maxRange;
 
-  for (const other of env.getAllEntities()) {
+  for (const other of env.queryEntities?.(self.x, self.z, maxRange) ?? env.getAllEntities()) {
     if (other.id === self.id || other.dead) continue;
     if (!kinds.includes(other.kind)) continue;
     const dx = other.x - self.x;
@@ -397,7 +399,7 @@ export function computeFlockingVector(
   let count = 0;
   const maxRangeSq = sameKindRange * sameKindRange;
 
-  for (const other of env.getAllEntities()) {
+  for (const other of env.queryEntities?.(self.x, self.z, sameKindRange) ?? env.getAllEntities()) {
     if (other.id === self.id || other.dead || other.kind !== self.kind) continue;
     const dx = other.x - self.x;
     const dz = other.z - self.z;

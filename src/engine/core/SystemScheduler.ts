@@ -68,7 +68,8 @@ export class SystemScheduler {
   private orderedIds: string[] = [];
   private orderDirty = false;
   private requestedSpeed = 1;
-  private effectiveSpeed = 1;
+  private effectiveSpeed = 0;
+  private validationDirty = true;
 
   register(spec: ScheduledSystem): void {
     if (this.systems.has(spec.id)) {
@@ -86,12 +87,19 @@ export class SystemScheduler {
       runCount: 0,
     });
     this.orderDirty = true;
-    this.rebuildOrder();
+    this.validationDirty = true;
+    try {
+      this.rebuildOrder();
+    } catch (error) {
+      this.systems.delete(spec.id);
+      this.orderDirty = true;
+      throw error;
+    }
   }
 
   unregister(systemId: string): boolean {
     const ok = this.systems.delete(systemId);
-    if (ok) this.orderDirty = true;
+    if (ok) { this.orderDirty = true; this.validationDirty = true; }
     return ok;
   }
 
@@ -102,6 +110,7 @@ export class SystemScheduler {
         this.systems.delete(id);
         count++;
         this.orderDirty = true;
+        this.validationDirty = true;
       }
     }
     return count;
@@ -119,6 +128,7 @@ export class SystemScheduler {
   }
 
   getOrderedIds(): string[] {
+    this.validateDependencies();
     if (this.orderDirty) this.rebuildOrder();
     return [...this.orderedIds];
   }
@@ -152,6 +162,7 @@ export class SystemScheduler {
   }
 
   step(tick: number, fixedDt: number, simTimeSeconds: number): void {
+    this.validateDependencies();
     if (this.orderDirty) {
       this.rebuildOrder();
     }
@@ -164,8 +175,9 @@ export class SystemScheduler {
       if (entry.accumulator + 1e-9 < entry.intervalSeconds) continue;
 
       // Consume accumulated interval (execute once per step cleanly without spiraling)
-      const effectiveDt = entry.accumulator;
-      entry.accumulator = 0;
+      const intervals = Math.floor((entry.accumulator + 1e-9) / entry.intervalSeconds);
+      const effectiveDt = intervals * entry.intervalSeconds;
+      entry.accumulator = Math.max(0, entry.accumulator - effectiveDt);
 
       const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
       entry.spec.update({
@@ -184,6 +196,35 @@ export class SystemScheduler {
     this.systems.clear();
     this.orderedIds = [];
     this.orderDirty = false;
+    this.validationDirty = false;
+  }
+
+  /** Forward declarations are allowed during registration; execution validates the graph. */
+  validateDependencies(): void {
+    if (!this.validationDirty) return;
+    for (const entry of this.systems.values()) {
+      if (!SYSTEM_PHASE_ORDER.includes(entry.spec.phase)) throw new Error(`Invalid phase for system "${entry.spec.id}".`);
+      if (!Number.isFinite(entry.spec.frequencyHz ?? 20) || (entry.spec.frequencyHz ?? 20) <= 0) {
+        throw new Error(`Invalid frequency for system "${entry.spec.id}".`);
+      }
+      for (const id of entry.spec.dependencies ?? []) {
+        const dependency = this.systems.get(id);
+        if (!dependency) throw new Error(`Missing system dependency "${id}" required by "${entry.spec.id}".`);
+        if (SYSTEM_PHASE_ORDER.indexOf(dependency.spec.phase) > SYSTEM_PHASE_ORDER.indexOf(entry.spec.phase)) {
+          throw new Error(`System "${entry.spec.id}" depends on later phase "${id}".`);
+        }
+      }
+    }
+    if (this.orderDirty) this.rebuildOrder();
+    this.validationDirty = false;
+  }
+
+  reset(): void {
+    for (const entry of this.systems.values()) {
+      entry.accumulator = 0;
+      entry.runCount = 0;
+      entry.lastDurationMs = 0;
+    }
   }
 
   private rebuildOrder(): void {

@@ -10,6 +10,10 @@ coverage/
 *.tsbuildinfo
 benchmarks/results/latest.json
 benchmarks/results/ci.json
+benchmarks/results/entities-latest.json
+benchmarks/results/ci-entities.json
+test-results/
+playwright-report/
 
 # Local environment & logs
 .env

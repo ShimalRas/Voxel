@@ -41,6 +41,9 @@ export class SimulationClock {
   private totalSimTimeSeconds = 0;
   private droppedTimeSeconds = 0;
   private lastTickDurationMs = 0;
+  private observedWallSeconds = 0;
+  private observedSimSeconds = 0;
+  private effectiveSpeed = 0;
   private readonly listeners = new Set<SimulationTickListener>();
 
   constructor(tickRateHz = 20, secondsPerGameDay = 120) {
@@ -54,6 +57,7 @@ export class SimulationClock {
   }
 
   setPaused(paused: boolean): void {
+    if (this.paused !== paused) this.resetSpeedObservation();
     this.paused = paused;
     if (paused) {
       this.accumulator = 0;
@@ -72,6 +76,17 @@ export class SimulationClock {
 
   getSpeedMultiplier(): number {
     return this.speedMultiplier;
+  }
+
+  getTimingSnapshot() {
+    return {
+      requestedSpeed: this.speedMultiplier,
+      effectiveSpeed: this.paused ? 0 : this.effectiveSpeed,
+      backlogSeconds: this.accumulator,
+      droppedSeconds: this.droppedTimeSeconds,
+      overloaded: this.accumulator > this.fixedStepSeconds + 1e-9 ||
+        (!this.paused && this.effectiveSpeed + 0.01 < this.speedMultiplier && this.observedWallSeconds > 0),
+    };
   }
 
   getTickCount(): number {
@@ -131,6 +146,13 @@ export class SimulationClock {
     this.droppedTimeSeconds = 0;
     this.accumulator = 0;
     this.lastTickDurationMs = 0;
+    this.resetSpeedObservation();
+  }
+
+  private resetSpeedObservation(): void {
+    this.observedWallSeconds = 0;
+    this.observedSimSeconds = 0;
+    this.effectiveSpeed = 0;
   }
 
   subscribe(listener: SimulationTickListener): () => void {
@@ -153,6 +175,7 @@ export class SimulationClock {
     // Protect against hidden-tab resume spikes and clamp simulation debt backlog
     const clampedDt = Math.min(0.1, frameDtSeconds);
     const scaledDt = clampedDt * this.speedMultiplier;
+    this.droppedTimeSeconds += (frameDtSeconds - clampedDt) * this.speedMultiplier;
     const maxStepsPerFrame = 8;
     const maxAccumulator = this.fixedStepSeconds * maxStepsPerFrame;
 
@@ -179,6 +202,14 @@ export class SimulationClock {
     if (this.accumulator > maxAccumulator) {
       this.droppedTimeSeconds += this.accumulator - maxAccumulator;
       this.accumulator = maxAccumulator;
+    }
+    // Host elapsed frame time is the denominator; manual stepping is excluded.
+    this.observedWallSeconds += frameDtSeconds;
+    this.observedSimSeconds += steps * this.fixedStepSeconds;
+    this.effectiveSpeed = this.observedSimSeconds / this.observedWallSeconds;
+    if (this.observedWallSeconds >= 1) {
+      this.observedWallSeconds = 0;
+      this.observedSimSeconds = 0;
     }
   }
 
@@ -214,5 +245,6 @@ export class SimulationClock {
     this.accumulator = 0;
     this.droppedTimeSeconds = 0;
     this.lastTickDurationMs = 0;
+    this.resetSpeedObservation();
   }
 }

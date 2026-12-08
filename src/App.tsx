@@ -8,10 +8,11 @@ import {
   deleteSavedWorldFromIndexedDB,
   generateWorldSaveId,
   listSavedWorldsFromIndexedDB,
-  loadWorldFromIndexedDB,
-  parseAndValidateWorldJson,
-  saveWorldToIndexedDB,
-  serializeWorldExportJson,
+  loadModularWorldFromIndexedDB,
+  parseAndValidateModularWorldJson,
+  saveModularWorldToIndexedDB,
+  serializeModularWorldExportJson,
+  summarizeSavedWorld,
 } from './engine/persistence/WorldStorage';
 import { useStudioStore } from './stores/studioStore';
 import { BottomStatusBar } from './studio/components/BottomStatusBar';
@@ -20,7 +21,7 @@ import { WorldModal } from './studio/components/WorldModal';
 import { InspectorSidebar } from './studio/inspectors/InspectorSidebar';
 import { ConfigSidebar } from './studio/panels/ConfigSidebar';
 import { EngineViewport } from './studio/viewport/EngineViewport';
-import type { SavedWorldRecordV2 } from './types/persistence';
+import type { SavedWorldRecordV3 } from './types/persistence';
 import type { WorldGenerationType, WorldPresetId } from './types/world';
 
 const AUTOSAVE_INTERVAL_MS = 60_000;
@@ -38,22 +39,15 @@ export const App: React.FC = () => {
   const autosaveBusyRef = useRef(false);
   const autosaveEnabled = useStudioStore((s) => s.autosaveEnabled);
 
-  const syncStoreAfterRecordLoad = useCallback((record: SavedWorldRecordV2, saveId: string | null) => {
+  const syncStoreAfterRecordLoad = useCallback((record: SavedWorldRecordV3, saveId: string | null) => {
     const store = useStudioStore.getState();
     store.setActiveAndDraftConfig(record.config);
     store.setSaveMetadata(saveId, record.updatedAt);
 
-    if (record.simulation) {
-      store.setTimeOfDay(record.simulation.timeOfDay);
-      if (store.autoDayNight !== record.simulation.autoDayNight) {
-        // Restore explicit autoDayNight preference without resetting timeOfDay
-        useStudioStore.setState({ autoDayNight: record.simulation.autoDayNight });
-      }
-      store.setSimSpeed(record.simulation.clock.speedMultiplier);
-      store.setSimulationPaused(record.simulation.clock.paused);
-    } else {
-      store.setSimulationPaused(false);
-    }
+    store.setTimeOfDay(record.timeOfDay);
+    useStudioStore.setState({ autoDayNight: record.autoDayNight });
+    store.setSimSpeed(record.clock.speedMultiplier);
+    store.setSimulationPaused(record.clock.paused);
   }, []);
 
   const handleGenerateFromDraft = useCallback(() => {
@@ -80,12 +74,13 @@ export const App: React.FC = () => {
     const record = engine.exportWorldRecord({ id: saveId, name: store.activeConfig.worldName });
 
     try {
-      const saved = await saveWorldToIndexedDB(record);
+      const saved = await saveModularWorldToIndexedDB(record);
       store.setSaveMetadata(saved.id, saved.updatedAt);
-      const pop = saved.simulation?.entities.entities.length ?? 0;
-      const towns = saved.simulation?.settlements.settlements.length ?? 0;
+      const summary = summarizeSavedWorld(saved);
+      const pop = summary.entityCount;
+      const towns = summary.settlementCount;
       store.showToast(
-        `Saved "${saved.name}" (v2: ${saved.edits.length} chunks, ${towns} towns, ${pop} units)`,
+        `Saved "${saved.name}" (v3: ${saved.edits.length} chunks, ${towns} towns, ${pop} units)`,
       );
     } catch (err) {
       store.showToast(err instanceof Error ? err.message : 'Failed to save world');
@@ -103,7 +98,7 @@ export const App: React.FC = () => {
     record.config = updatedConfig;
 
     try {
-      const saved = await saveWorldToIndexedDB(record);
+      const saved = await saveModularWorldToIndexedDB(record);
       store.setActiveAndDraftConfig(updatedConfig);
       store.setSaveMetadata(saved.id, saved.updatedAt);
       store.showToast(`Saved new slot "${saved.name}"`);
@@ -126,7 +121,7 @@ export const App: React.FC = () => {
       autosaveBusyRef.current = true;
       const saveId = store.activeSaveId || engine.getWorldId();
       const record = engine.exportWorldRecord({ id: saveId, name: store.activeConfig.worldName });
-      saveWorldToIndexedDB(record)
+      saveModularWorldToIndexedDB(record)
         .then((saved) => {
           useStudioStore.getState().setSaveMetadata(saved.id, saved.updatedAt);
         })
@@ -147,7 +142,7 @@ export const App: React.FC = () => {
     const store = useStudioStore.getState();
     const saveId = store.activeSaveId || engine.getWorldId();
     const record = engine.exportWorldRecord({ id: saveId, name: store.activeConfig.worldName });
-    const json = serializeWorldExportJson(record);
+    const json = serializeModularWorldExportJson(record);
     const blob = new Blob([json], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -156,7 +151,7 @@ export const App: React.FC = () => {
     a.download = `${safeName}.voxelworld.json`;
     a.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    store.showToast(`Exported full v2 snapshot "${a.download}"`);
+    store.showToast(`Exported full v3 snapshot "${a.download}"`);
   }, []);
 
   const handleCaptureScreenshot = useCallback(() => {
@@ -176,7 +171,7 @@ export const App: React.FC = () => {
     (jsonText: string): boolean => {
       const store = useStudioStore.getState();
       try {
-        const record = parseAndValidateWorldJson(jsonText);
+        const record = parseAndValidateModularWorldJson(jsonText);
         engineRef.current?.loadWorldRecord(record);
         syncStoreAfterRecordLoad(record, record.id);
         const suffix = record.migratedFromVersion
@@ -207,16 +202,14 @@ export const App: React.FC = () => {
     async (id: string) => {
       const store = useStudioStore.getState();
       try {
-        const record = await loadWorldFromIndexedDB(id);
+        const record = await loadModularWorldFromIndexedDB(id);
         if (!record) {
           store.showToast('Saved world record not found.');
           return;
         }
         engineRef.current?.loadWorldRecord(record);
         syncStoreAfterRecordLoad(record, record.id);
-        const simLabel = record.simulation
-          ? ` • ${record.simulation.entities.entities.length} units`
-          : ' (migrated v1 → v2)';
+        const simLabel = ' ? ' + summarizeSavedWorld(record).entityCount + ' units';
         store.showToast(`Loaded "${record.name}"${simLabel}`);
       } catch (err) {
         store.showToast(err instanceof Error ? err.message : 'Failed to load world');

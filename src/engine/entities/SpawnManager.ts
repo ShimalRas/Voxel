@@ -245,11 +245,14 @@ export class SpawnManager {
 
   step(dt: number, env: Omit<EntityEnvironment, 'getAllEntities' | 'nextRandom'>): void {
     const all = this.registry.getAll();
+    const tickIds = new Set(all.map((entity) => entity.id));
     const fullEnv: EntityEnvironment = {
       ...env,
       getAllEntities: () => all,
       nextRandom: () => this.nextRandom(),
       spawnEntity: (kind, x, y, z, opts) => this.spawnEntity(kind, x, y, z, undefined, opts),
+      queryEntities: env.queryEntities ? (x, z, radius) => env.queryEntities!(x, z, radius)
+        .filter((entity) => tickIds.has(entity.id)) : undefined,
     };
 
     for (const entity of all) {
@@ -269,6 +272,7 @@ export class SpawnManager {
 
       const behavior = BEHAVIOR_REGISTRY[entity.kind];
       behavior(entity, dt, fullEnv);
+      env.onEntityUpdated?.(entity);
     }
   }
 
@@ -292,9 +296,10 @@ export class SpawnManager {
     this.rng = new SeededRng(snapshot.rngState ?? hashSeed(`${this.seed}:spawns`));
     this.nextId = Math.max(1, Math.floor(snapshot.nextId || 1));
 
-    const rngFn = () => this.nextRandom();
     for (const raw of snapshot.entities ?? []) {
-      const hydrated = hydrateEntityStats(raw, rngFn);
+      // Migration defaults must not consume the restored authoritative random stream.
+      const hydrationRng = new SeededRng(hashSeed(`${this.seed}:hydrate:${raw.id}`));
+      const hydrated = hydrateEntityStats(raw, () => hydrationRng.next());
       const entity: WorldEntity = {
         ...raw,
         ...hydrated,

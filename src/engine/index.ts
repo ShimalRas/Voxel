@@ -37,6 +37,7 @@ export {
   type SystemUpdateContext,
 } from './core/SystemScheduler';
 export { SimulationClock, type SerializedSimulationClock, type WorldCalendarState, type WorldSeason } from './simulation/SimulationClock';
+export { accepted, rejected, type CommandResult, type CommandFailureStatus } from './core/CommandResult';
 
 // Plugin System
 export { PluginManager, type EnginePlugin, type EnginePluginContext } from './plugins/PluginManager';

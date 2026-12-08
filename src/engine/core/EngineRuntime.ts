@@ -19,7 +19,7 @@ import { NullRenderBackend, type RenderBackend } from '../rendering/RenderBacken
 import { SimulationClock } from '../simulation/SimulationClock';
 import { defaultVoxelRegistry, VoxelRegistry } from '../voxels/VoxelRegistry';
 import { WorkerPool } from '../workers/WorkerPool';
-import { VoxelEditStore } from '../world/VoxelEditStore';
+import { VoxelEditStore, type SerializedChunkEdits } from '../world/VoxelEditStore';
 import { validateWorldConfig } from '../world/WorldConfigValidator';
 import { WorldDataStore } from '../world/WorldDataStore';
 import { WorldQueryService } from '../world/WorldQueryService';
@@ -50,6 +50,7 @@ export interface EngineRuntimeSnapshot {
   editedVoxels: number;
   enabledPlugins: Array<{ id: string; version: string; initialized: boolean }>;
   systemMetrics: ReturnType<SystemScheduler['getMetrics']>;
+  timing: ReturnType<SimulationClock['getTimingSnapshot']>;
 }
 
 /**
@@ -134,10 +135,6 @@ export class EngineRuntime {
         this.timeOfDay = (this.timeOfDay + fixedDt * 0.008) % 1;
         this.renderBackend.setTimeOfDay(this.timeOfDay);
       }
-      this.scheduler.setSpeedMetrics(
-        this.clock.getSpeedMultiplier(),
-        this.clock.getSpeedMultiplier(),
-      );
       this.scheduler.step(tick, fixedDt, this.clock.getTotalSimTimeSeconds());
       this.events.emit('simulation.tick', { tick, dt: fixedDt });
     });
@@ -145,6 +142,7 @@ export class EngineRuntime {
     this.pluginContext = {
       engineVersion: this.engineVersion,
       getConfig: () => this.config,
+      getTimeOfDay: () => this.timeOfDay,
       worldData: this.worldData,
       worldQuery: this.worldQuery,
       chunkManager: this.chunkManager,
@@ -172,6 +170,19 @@ export class EngineRuntime {
     return this.worldId;
   }
 
+  setWorldId(id: string): void {
+    if (!id.trim()) throw new Error('World ID cannot be empty.');
+    this.worldId = id;
+  }
+
+  setAutoDayNight(enabled: boolean): void {
+    this.autoDayNight = enabled;
+  }
+
+  isAutoDayNight(): boolean {
+    return this.autoDayNight;
+  }
+
   getWorldRules(): WorldRules {
     return { ...this.worldRules };
   }
@@ -181,7 +192,9 @@ export class EngineRuntime {
   }
 
   setTimeOfDay(t: number): void {
-    this.timeOfDay = ((t % 1) + 1) % 1;
+    if (!Number.isFinite(t)) throw new Error('Daylight must be a finite number.');
+    const fraction = t % 1;
+    this.timeOfDay = fraction < 0 ? fraction + 1 : fraction;
     this.renderBackend.setTimeOfDay(this.timeOfDay);
   }
 
@@ -210,6 +223,7 @@ export class EngineRuntime {
   initialize(): void {
     if (this.initialized || this.disposed) return;
     this.plugins.initializeAll(this.pluginContext);
+    this.scheduler.validateDependencies();
     this.initialized = true;
     this.plugins.notifyWorldCreated(this.pluginContext, this.config);
     this.events.emit('world.created', {
@@ -219,7 +233,7 @@ export class EngineRuntime {
     });
   }
 
-  createWorld(newConfig: WorldConfig): void {
+  createWorld(newConfig: WorldConfig, initialEdits?: SerializedChunkEdits[]): void {
     const validation = validateWorldConfig(newConfig);
     if (!validation.valid) {
       throw new Error(`Invalid WorldConfig: ${validation.errors.join(' ')}`);
@@ -238,8 +252,11 @@ export class EngineRuntime {
     this.renderBackend.clearAllChunks();
     this.renderBackend.applyConfigSettings(this.config);
     this.chunkManager.resetWorld(this.config, true);
+    if (initialEdits) this.editStore.deserialize(initialEdits);
     this.entities.clear();
     this.clock.reset();
+    this.scheduler.reset();
+    this.plugins.clearPreservedState();
 
     this.plugins.notifyWorldCreated(this.pluginContext, this.config);
     this.events.emit('world.created', {
@@ -292,8 +309,11 @@ export class EngineRuntime {
   }
 
   advance(dtSeconds: number): void {
+    if (this.disposed) return;
     if (!this.initialized) this.initialize();
     this.clock.advance(dtSeconds);
+    const timing = this.clock.getTimingSnapshot();
+    this.scheduler.setSpeedMetrics(timing.requestedSpeed, timing.effectiveSpeed);
   }
 
   saveWorld(override?: { id?: string; name?: string }): SavedWorldRecordV3 {
@@ -334,10 +354,9 @@ export class EngineRuntime {
     if (!this.initialized) {
       this.plugins.initializeAll(this.pluginContext);
       this.initialized = true;
-    } else {
-      this.plugins.notifyWorldDisposed(this.pluginContext);
-      this.events.emit('world.disposed', { worldId: this.worldId });
     }
+    this.plugins.notifyWorldDisposed(this.pluginContext);
+    this.events.emit('world.disposed', { worldId: this.worldId });
 
     this.config = structuredClone(record.config);
     this.worldId = record.id;
@@ -354,6 +373,11 @@ export class EngineRuntime {
     this.chunkManager.resetWorld(this.config, false);
     this.entities.clear();
     this.clock.restore(record.clock);
+    this.scheduler.reset();
+
+    if (record.migratedFromVersion === 1 && Object.keys(record.pluginStates).length === 0) {
+      this.plugins.notifyWorldCreated(this.pluginContext, this.config);
+    }
 
     const { restored, preservedUnknown } = this.plugins.deserializeAll(
       record.pluginStates,
@@ -388,6 +412,7 @@ export class EngineRuntime {
       editedVoxels: this.editStore.getEditCount(),
       enabledPlugins: this.plugins.getRegisteredPlugins(),
       systemMetrics: this.scheduler.getMetrics(),
+      timing: this.clock.getTimingSnapshot(),
     };
   }
 

@@ -75,7 +75,7 @@ export const WorldModal: React.FC<WorldModalProps> = ({
         if (e.target === e.currentTarget) setMode('closed');
       }}
     >
-      <div className="w-full max-w-lg bg-slate-900 border border-slate-700 rounded-xl shadow-2xl overflow-hidden text-xs">
+      <div role="dialog" aria-modal="true" aria-label="World dialog" className="w-full max-w-lg bg-slate-900 border border-slate-700 rounded-xl shadow-2xl overflow-hidden text-xs">
         <div className="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
           <div className="flex items-center gap-2 font-semibold text-sm text-slate-100">
             {mode === 'create' ? (

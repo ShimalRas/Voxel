@@ -110,7 +110,7 @@ export const EngineViewport: React.FC<EngineViewportProps> = ({ engineRef }) => 
   }, [showGrid, engineRef]);
 
   useEffect(() => {
-    engineRef.current?.simulationClock.setPaused(simulationPaused);
+    engineRef.current?.setSimulationPaused(simulationPaused);
   }, [simulationPaused, engineRef]);
 
   useEffect(() => {

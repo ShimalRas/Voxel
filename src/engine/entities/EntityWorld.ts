@@ -147,6 +147,12 @@ export class EntityWorld {
   }
 
   setComponent<T>(id: string, componentName: string, value: T): void {
+    if (componentName === 'Transform') {
+      const transform = value as TransformComponent | null;
+      if (!transform || ![transform.x, transform.y, transform.z, transform.yaw].every(Number.isFinite)) {
+        throw new Error('Transform coordinates and yaw must be finite.');
+      }
+    }
     if (!this.entities.has(id)) {
       throw new Error(`Cannot attach component "${componentName}" to unknown entity "${id}".`);
     }
@@ -174,7 +180,9 @@ export class EntityWorld {
   }
 
   removeComponent(id: string, componentName: string): boolean {
-    return this.componentStores.get(componentName)?.delete(id) ?? false;
+    const removed = this.componentStores.get(componentName)?.delete(id) ?? false;
+    if (componentName === 'Transform') this.spatialIndex.remove(id);
+    return removed;
   }
 
   queryByComponents(componentNames: ReadonlyArray<string>): EntityRecord[] {
@@ -236,7 +244,8 @@ export class EntityWorld {
     if (!this.entities.has(ent.id)) {
       this.createEntity(ent.kind, ent.id, [ent.role]);
     }
-    this.spatialIndex.update(ent.id, ent.x, ent.y, ent.z);
+    if (ent.dead) this.spatialIndex.remove(ent.id);
+    else this.spatialIndex.update(ent.id, ent.x, ent.y, ent.z);
 
     // Update core components without flooding entity.moved unless needed
     this.setComponentRaw<TransformComponent>(ent.id, 'Transform', {
@@ -245,6 +254,8 @@ export class EntityWorld {
       z: ent.z,
       yaw: ent.yaw,
     });
+    if (ent.dead) this.removeComponent(ent.id, 'Transform');
+    this.setComponentRaw(ent.id, 'Identity', { name: ent.name });
     this.setComponentRaw<VelocityComponent>(ent.id, 'Velocity', {
       vx: ent.vx,
       vy: ent.vy,
@@ -286,8 +297,9 @@ export class EntityWorld {
   }
 
   clear(): void {
-    this.entities.clear();
+    for (const id of [...this.entities.keys()]) this.removeEntity(id);
     this.componentStores.clear();
     this.spatialIndex.clear();
+    this.nextId = 1;
   }
 }

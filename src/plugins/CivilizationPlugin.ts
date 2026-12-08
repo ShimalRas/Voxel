@@ -24,6 +24,8 @@ export class CivilizationPlugin
   readonly factionManager = new FactionManager();
   readonly settlementManager = new SettlementManager();
 
+  constructor(private readonly policy: { frequencyHz?: number; starterSettlement?: boolean } = {}) {}
+
   initialize(ctx: EnginePluginContext): void {
     ctx.registerPluginService(this.id, {
       factionManager: this.factionManager,
@@ -37,7 +39,7 @@ export class CivilizationPlugin
     ctx.scheduler.register({
       id: 'fantasy:settlements',
       phase: 'gameplay',
-      frequencyHz: 5,
+      frequencyHz: this.policy.frequencyHz ?? 5,
       ownerId: this.id,
       update: ({ effectiveDt }) => {
         const spawner = ctx.getPluginService<SpawnManager>('ecology:wildlife');
@@ -67,6 +69,8 @@ export class CivilizationPlugin
   onWorldCreated(ctx: EnginePluginContext, worldConfig: WorldConfig): void {
     this.factionManager.clear();
     this.settlementManager.clear();
+
+    if (this.policy.starterSettlement === false) return;
 
     const spawner = ctx.getPluginService<SpawnManager>('ecology:wildlife');
     if (!spawner) return;

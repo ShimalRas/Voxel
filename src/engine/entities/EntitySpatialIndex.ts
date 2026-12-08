@@ -38,6 +38,7 @@ export class EntitySpatialIndex {
   }
 
   update(id: string, x: number, y: number, z: number): void {
+    if (![x, y, z].every(Number.isFinite)) throw new Error('Spatial positions must be finite.');
     const nextKey = this.toCellKey(x, z);
     const prev = this.positions.get(id);
 
@@ -87,6 +88,7 @@ export class EntitySpatialIndex {
     radius: number,
     filter?: (id: string) => boolean,
   ): string[] {
+    if (![cx, cz, radius].every(Number.isFinite) || radius < 0) return [];
     const out: string[] = [];
     const rSq = radius * radius;
     const minCellX = Math.floor((cx - radius) / this.cellSize);

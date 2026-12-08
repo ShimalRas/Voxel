@@ -6,6 +6,7 @@ import type { SpellSystem } from '../engine/magic/SpellSystem';
 import type { EnginePlugin, EnginePluginContext } from '../engine/plugins/PluginManager';
 import { VoxelId } from '../types/voxel';
 import type { WorldConfig } from '../types/world';
+import type { SystemPhase } from '../engine/core/SystemScheduler';
 
 const WILDLIFE_KINDS = ['deer', 'sheep', 'wolf', 'crab', 'bird', 'wisp', 'explorer'] as const;
 
@@ -24,10 +25,21 @@ export class WildlifeEcologyPlugin implements EnginePlugin<Record<string, unknow
   readonly dependencies = ['core:standard-materials'];
 
   private spawnManager = new SpawnManager();
+  private unsubscribeRegistry: (() => void) | null = null;
+  private restored = false;
+
+  constructor(private readonly policy: {
+    initialPopulation?: number; phase?: SystemPhase; dependencies?: readonly string[];
+  } = {}) {}
 
   initialize(ctx: EnginePluginContext): void {
     this.spawnManager = new SpawnManager(ctx.getConfig().seed);
     ctx.registerPluginService(this.id, this.spawnManager);
+    this.unsubscribeRegistry = this.spawnManager.registry.subscribe((kind, entity) => {
+      if (kind === 'created') ctx.entities.syncLegacyEntity(entity);
+      else ctx.entities.removeEntity(entity.id);
+    });
+    ctx.events.on('entity.removed', ({ id }) => this.spawnManager.registry.unregister(id), this.id);
 
     for (const kind of WILDLIFE_KINDS) {
       const def = ENTITY_SPECIES[kind];
@@ -39,14 +51,15 @@ export class WildlifeEcologyPlugin implements EnginePlugin<Record<string, unknow
 
     ctx.scheduler.register({
       id: 'ecology:wildlife-step',
-      phase: 'movement',
+      phase: this.policy.phase ?? 'movement',
+      dependencies: this.policy.dependencies,
       frequencyHz: 20,
       ownerId: this.id,
-      update: ({ fixedDt }) => {
+      update: ({ effectiveDt }) => {
         const civ = ctx.getPluginService<CivilizationPluginService>('fantasy:civilization');
         const magic = ctx.getPluginService<SpellSystem>('fantasy:magic');
 
-        this.spawnManager.step(fixedDt, {
+        this.spawnManager.step(effectiveDt, {
           getVoxel: (wx, wy, wz) => {
             const loaded = ctx.chunkManager.getVoxel(wx, wy, wz);
             if (loaded !== undefined) return loaded;
@@ -58,21 +71,25 @@ export class WildlifeEcologyPlugin implements EnginePlugin<Record<string, unknow
             ctx.worldData.sampleColumn(wx, wz) ?? ctx.worldData.getGenerator().sampleColumnInfo(wx, wz),
           getBounds: () => ctx.worldData.getBounds(),
           getSeaLevel: () => ctx.getConfig().seaLevel,
-          getTimeOfDay: () => 0.4,
+          getTimeOfDay: () => ctx.getTimeOfDay(),
           factionManager: civ?.factionManager,
           settlementManager: civ?.settlementManager,
           spellSystem: magic,
           onDamagePopup: (popup) => magic?.addDamagePopup(popup),
+          queryEntities: (x, z, radius) => ctx.entities.spatialIndex.queryRadius(x, z, radius)
+            .sort((a, b) => this.spawnManager.registry.getInsertionOrder(a) - this.spawnManager.registry.getInsertionOrder(b))
+            .map((id) => this.spawnManager.registry.get(id)!)
+            .filter(Boolean),
+          onEntityUpdated: (entity) => ctx.entities.syncLegacyEntity(entity),
         });
 
-        // Keep EntityWorld & SpatialIndex synchronized with active entities
-        for (const ent of this.spawnManager.registry.getAll()) {
-          if (ent.dead) {
-            ctx.entities.removeEntity(ent.id);
-          } else {
-            ctx.entities.syncLegacyEntity(ent);
-          }
-        }
+      },
+    });
+    ctx.scheduler.register({
+      id: 'ecology:entity-sync', phase: 'cleanup', frequencyHz: 20, ownerId: this.id,
+      update: () => {
+        // Position/health projection after movement AND spells. Removals are event-driven.
+        for (const entity of this.spawnManager.registry.getAll()) ctx.entities.syncLegacyEntity(entity);
       },
     });
   }
@@ -84,7 +101,7 @@ export class WildlifeEcologyPlugin implements EnginePlugin<Record<string, unknow
       0,
       0,
       spawnRadius,
-      16,
+      this.policy.initialPopulation ?? 16,
       (wx, wz) => ctx.worldData.getGenerator().sampleColumnInfo(wx, wz),
       worldConfig.seaLevel,
       ctx.worldData.getBounds(),
@@ -95,6 +112,7 @@ export class WildlifeEcologyPlugin implements EnginePlugin<Record<string, unknow
   }
 
   onWorldLoaded(ctx: EnginePluginContext): void {
+    if (!this.restored) this.spawnManager.reset(ctx.getConfig().seed);
     for (const ent of this.spawnManager.registry.getAll()) {
       if (!ent.dead) ctx.entities.syncLegacyEntity(ent);
     }
@@ -105,8 +123,8 @@ export class WildlifeEcologyPlugin implements EnginePlugin<Record<string, unknow
   }
 
   deserialize(state: SerializedSpawnState, ctx: EnginePluginContext): void {
+    this.restored = true;
     this.spawnManager.deserialize(state);
-    ctx.entities.clear();
     for (const ent of this.spawnManager.registry.getAll()) {
       if (!ent.dead) ctx.entities.syncLegacyEntity(ent);
     }
@@ -114,6 +132,13 @@ export class WildlifeEcologyPlugin implements EnginePlugin<Record<string, unknow
 
   dispose(ctx: EnginePluginContext): void {
     this.spawnManager.registry.clear();
-    ctx.entities.clear();
+    this.unsubscribeRegistry?.();
+    this.unsubscribeRegistry = null;
+    ctx.events.offOwner(this.id);
+  }
+
+  onWorldDisposed(): void {
+    this.restored = false;
+    this.spawnManager.registry.clear();
   }
 }

@@ -16,6 +16,8 @@ export class ElementalMagicPlugin implements EnginePlugin<Record<string, unknown
 
   private readonly spellSystem = new SpellSystem();
 
+  constructor(private readonly policy: { dependencies?: readonly string[] } = {}) {}
+
   initialize(ctx: EnginePluginContext): void {
     ctx.registerPluginService(this.id, this.spellSystem);
     for (const def of Object.values(SPELL_DEFINITIONS)) {
@@ -25,15 +27,16 @@ export class ElementalMagicPlugin implements EnginePlugin<Record<string, unknown
     ctx.scheduler.register({
       id: 'fantasy:spell-system',
       phase: 'gameplay',
+      dependencies: this.policy.dependencies,
       frequencyHz: 20,
       ownerId: this.id,
-      update: ({ fixedDt }) => {
+      update: ({ effectiveDt }) => {
         const spawner = ctx.getPluginService<SpawnManager>('ecology:wildlife');
         const civ = ctx.getPluginService<{ factionManager: FactionManager }>('fantasy:civilization');
         if (!spawner || !civ) return;
 
         this.spellSystem.step(
-          fixedDt,
+          effectiveDt,
           {
             getVoxel: (wx, wy, wz) => {
               const res = ctx.worldData.readVoxel(wx, wy, wz, { allowProceduralFallback: true });

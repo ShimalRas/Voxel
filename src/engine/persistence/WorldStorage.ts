@@ -451,8 +451,9 @@ export function parseAndValidateModularWorldJson(jsonText: string): SavedWorldRe
   return validateAndMigrateModularRecord(obj);
 }
 
-export function summarizeSavedWorld(record: SavedWorldRecordV2): SavedWorldSummary {
-  const sim = record.simulation;
+export function summarizeSavedWorld(record: SavedWorldRecordV2 | SavedWorldRecordV3): SavedWorldSummary {
+  // The bridge is used only for read-only legacy summary fields, never for storage.
+  const sim = (record.formatVersion === 3 ? convertV3ToV2Bridge(record) : record).simulation;
   let calendarLabel = 'New World';
   let worldTicks = 0;
   if (sim?.clock) {
@@ -499,6 +500,14 @@ function openDatabase(): Promise<IDBDatabase> {
 
 export async function saveWorldToIndexedDB(rawRecord: SavedWorldRecordV2): Promise<SavedWorldRecordV2> {
   const verified = validateAndMigrateWorldRecord(rawRecord);
+  return writeWorldRecord(verified);
+}
+
+export async function saveModularWorldToIndexedDB(rawRecord: SavedWorldRecordV3): Promise<SavedWorldRecordV3> {
+  return writeWorldRecord(validateAndMigrateModularRecord(rawRecord));
+}
+
+async function writeWorldRecord<T extends SavedWorldRecordV2 | SavedWorldRecordV3>(verified: T): Promise<T> {
   const db = await openDatabase();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE_NAME, 'readwrite');
@@ -519,6 +528,14 @@ export async function saveWorldToIndexedDB(rawRecord: SavedWorldRecordV2): Promi
 }
 
 export async function loadWorldFromIndexedDB(id: string): Promise<SavedWorldRecordV2 | null> {
+  return readWorldRecord(id, validateAndMigrateWorldRecord);
+}
+
+export async function loadModularWorldFromIndexedDB(id: string): Promise<SavedWorldRecordV3 | null> {
+  return readWorldRecord(id, validateAndMigrateModularRecord);
+}
+
+async function readWorldRecord<T>(id: string, validate: (record: unknown) => T): Promise<T | null> {
   const db = await openDatabase();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE_NAME, 'readonly');
@@ -530,7 +547,7 @@ export async function loadWorldFromIndexedDB(id: string): Promise<SavedWorldReco
         return;
       }
       try {
-        resolve(validateAndMigrateWorldRecord(req.result));
+        resolve(validate(req.result));
       } catch (err) {
         reject(err instanceof Error ? err : new Error('Failed to validate saved world.'));
       }
@@ -553,7 +570,7 @@ export async function listSavedWorldsFromIndexedDB(): Promise<SavedWorldSummary[
       const summaries: SavedWorldSummary[] = [];
       for (const raw of rawRecords) {
         try {
-          const verified = validateAndMigrateWorldRecord(raw);
+          const verified = validateAndMigrateModularRecord(raw);
           summaries.push(summarizeSavedWorld(verified));
         } catch {
           // Skip corrupted records safely so one broken entry cannot brick the saved-world modal

@@ -7,7 +7,6 @@ import type {
   SpellEffectBurst,
   WaypointMarker,
 } from '../../types/magic';
-import type { FactionManager } from '../civilization/FactionManager';
 
 const MAX_TEXT_CACHE = 64;
 
@@ -141,7 +140,7 @@ export class EffectsRenderer {
     bolts: ReadonlyArray<LightningBeam>,
     waypoints: ReadonlyArray<WaypointMarker>,
     settlements: ReadonlyArray<Settlement>,
-    factionManager: FactionManager,
+    factionManager: { get(id: string): { bannerColor: string } | undefined },
     showTerritories: boolean,
     voxelSize: number,
     damagePopups: ReadonlyArray<DamagePopup> = [],

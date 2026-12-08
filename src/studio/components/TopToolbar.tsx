@@ -142,7 +142,7 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
           <button
             onClick={onSaveWorld}
             className="flex items-center gap-1 px-2 py-1 rounded bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700/80 transition-colors"
-            title="Save Living World Locally (IndexedDB v2)"
+            title="Save Living World Locally (IndexedDB v3)"
           >
             <Save className="w-3.5 h-3.5 text-sky-400" />
           </button>

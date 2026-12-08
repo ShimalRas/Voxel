@@ -12,6 +12,7 @@ import type { WorldQueryService } from '../world/WorldQueryService';
 export interface EnginePluginContext {
   readonly engineVersion: string;
   getConfig(): WorldConfig;
+  getTimeOfDay(): number;
   readonly worldData: WorldDataStore;
   readonly worldQuery: WorldQueryService;
   readonly chunkManager: ChunkManager;
@@ -118,6 +119,10 @@ export class PluginManager {
       out[k] = structuredClone(v);
     }
     return out;
+  }
+
+  clearPreservedState(): void {
+    this.preservedUnknownStates.clear();
   }
 
   /**
